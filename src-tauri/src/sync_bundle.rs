@@ -157,17 +157,17 @@ pub struct LanServerStarted {
 pub fn validate_sync_passphrase(raw: &str) -> Result<String, String> {
   let trimmed = raw.trim();
   if trimmed.chars().count() < 4 {
-    return Err("同步口令至少需要 4 个字符".to_string());
+    return Err("The sync password must be at least 4 characters".to_string());
   }
   if trimmed.len() > 256 {
-    return Err("同步口令长度不能超过 256 字节".to_string());
+    return Err("The sync password must not exceed 256 bytes".to_string());
   }
   Ok(trimmed.to_string())
 }
 
 pub fn encrypt_sync_bundle(payload: &SyncBundlePayload, passphrase: &str) -> Result<String, String> {
   let pass = validate_sync_passphrase(passphrase)?;
-  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("序列化同步数据失败: {e}"))?;
+  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("Failed to serialize the sync data: {e}"))?;
 
   let mut salt = [0u8; 16];
   let mut nonce_bytes = [0u8; 12];
@@ -177,11 +177,11 @@ pub fn encrypt_sync_bundle(payload: &SyncBundlePayload, passphrase: &str) -> Res
   let mut key = [0u8; 32];
   pbkdf2_hmac::<Sha256>(pass.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut key);
 
-  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "初始化加密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "Failed to initialize the encryptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_bytes);
   let ciphertext = cipher
     .encrypt(nonce, plaintext.as_ref())
-    .map_err(|_| "加密同步数据失败".to_string())?;
+    .map_err(|_| "Failed to encrypt the sync data".to_string())?;
 
   let env = EncryptedSyncEnvelope {
     magic: SYNC_BUNDLE_MAGIC.to_string(),
@@ -197,53 +197,53 @@ pub fn encrypt_sync_bundle(payload: &SyncBundlePayload, passphrase: &str) -> Res
     account_count: payload.accounts.len(),
   };
 
-  serde_json::to_string(&env).map_err(|e| format!("生成加密包失败: {e}"))
+  serde_json::to_string(&env).map_err(|e| format!("Failed to generate the encrypted package: {e}"))
 }
 
 pub fn decrypt_sync_bundle(bundle_json: &str, passphrase: &str) -> Result<SyncBundlePayload, String> {
   let pass = validate_sync_passphrase(passphrase)?;
   let trimmed = bundle_json.trim();
   if trimmed.is_empty() {
-    return Err("同步备份内容不能为空".to_string());
+    return Err("The sync backup content must not be empty".to_string());
   }
   if trimmed.len() > MAX_SYNC_BODY_BYTES {
-    return Err("同步备份文件过大".to_string());
+    return Err("The sync backup file is too large".to_string());
   }
   let env: EncryptedSyncEnvelope =
-    serde_json::from_str(trimmed).map_err(|_| "同步备份格式无效，请确认使用 .maam 加密文件".to_string())?;
+    serde_json::from_str(trimmed).map_err(|_| "Invalid sync backup format, please make sure you are using a .maam encrypted file".to_string())?;
   if env.magic != SYNC_BUNDLE_MAGIC || env.version != SYNC_BUNDLE_VERSION {
-    return Err("不支持的同步备份版本".to_string());
+    return Err("Unsupported sync backup version".to_string());
   }
   if env.cipher != "aes-256-gcm" || env.kdf != "pbkdf2-sha256" {
-    return Err("不支持的加密算法".to_string());
+    return Err("Unsupported encryption algorithm".to_string());
   }
   if !(10_000..=1_000_000).contains(&env.iterations) {
-    return Err("同步备份加密参数无效".to_string());
+    return Err("Invalid sync backup encryption parameters".to_string());
   }
 
   let salt = B64
     .decode(env.salt_b64.trim())
-    .map_err(|_| "同步备份数据损坏（salt）".to_string())?;
+    .map_err(|_| "Sync backup data corrupted (salt)".to_string())?;
   let nonce_bytes = B64
     .decode(env.nonce_b64.trim())
-    .map_err(|_| "同步备份数据损坏（nonce）".to_string())?;
+    .map_err(|_| "Sync backup data corrupted (nonce)".to_string())?;
   let ciphertext = B64
     .decode(env.ciphertext_b64.trim())
-    .map_err(|_| "同步备份数据损坏（ciphertext）".to_string())?;
+    .map_err(|_| "Sync backup data corrupted (ciphertext)".to_string())?;
   if nonce_bytes.len() != 12 {
-    return Err("同步备份 nonce 长度无效".to_string());
+    return Err("Sync backup nonce has an invalid length".to_string());
   }
 
   let mut key = [0u8; 32];
   pbkdf2_hmac::<Sha256>(pass.as_bytes(), &salt, env.iterations, &mut key);
-  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "初始化解密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "Failed to initialize the decryptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_bytes);
   let plaintext = cipher
     .decrypt(nonce, ciphertext.as_ref())
-    .map_err(|_| "同步口令错误或备份文件已损坏".to_string())?;
+    .map_err(|_| "Wrong sync password or the backup file is corrupted".to_string())?;
 
   serde_json::from_slice::<SyncBundlePayload>(&plaintext)
-    .map_err(|_| "同步备份内容解析失败".to_string())
+    .map_err(|_| "Failed to parse the sync backup content".to_string())
 }
 
 pub fn generate_lan_pin() -> String {
@@ -265,7 +265,7 @@ pub fn derive_lan_token(port: u16, passphrase: &str) -> String {
 
 pub fn render_qr_svg(content: &str) -> Result<String, String> {
   let code =
-    QrCode::new(content.as_bytes()).map_err(|e| format!("生成二维码失败: {e}"))?;
+    QrCode::new(content.as_bytes()).map_err(|e| format!("Failed to generate the QR code: {e}"))?;
   Ok(
     code
       .render::<qr_svg::Color>()
@@ -479,21 +479,21 @@ pub fn parse_lan_target(
   let (host_str, port_str) = addr_str
     .trim()
     .rsplit_once(':')
-    .ok_or_else(|| "请输入有效的局域网同步地址（如 192.168.1.10:52345）".to_string())?;
+    .ok_or_else(|| "Please enter a valid LAN sync address (e.g. 192.168.1.10:52345)".to_string())?;
 
   let ip: Ipv4Addr = host_str
     .trim()
     .parse()
-    .map_err(|_| "仅支持局域网 IPv4 地址".to_string())?;
+    .map_err(|_| "Only LAN IPv4 addresses are supported".to_string())?;
   if !(ip.is_private() || ip.is_loopback() || ip.is_link_local()) {
-    return Err("出于安全考虑，局域网同步仅允许内网或本机 IPv4 地址".to_string());
+    return Err("For security, LAN sync only allows intranet or local IPv4 addresses".to_string());
   }
   let port: u16 = port_str
     .trim()
     .parse()
-    .map_err(|_| "同步端口号无效".to_string())?;
+    .map_err(|_| "Invalid sync port number".to_string())?;
   if port == 0 {
-    return Err("同步端口号无效".to_string());
+    return Err("Invalid sync port number".to_string());
   }
 
   let pass = validate_sync_passphrase(&pass_str)?;
@@ -508,13 +508,13 @@ pub async fn spawn_lan_sync_server(
 ) -> Result<LanServerStarted, String> {
   let listener = TcpListener::bind("0.0.0.0:0")
     .await
-    .map_err(|e| format!("启动局域网同步服务失败: {e}"))?;
+    .map_err(|e| format!("Failed to start the LAN sync service: {e}"))?;
   let port = listener
     .local_addr()
-    .map_err(|e| format!("获取同步端口失败: {e}"))?
+    .map_err(|e| format!("Failed to get the sync port: {e}"))?
     .port();
   let ip = detect_lan_ipv4()
-    .ok_or_else(|| "未检测到可用的局域网 IPv4 地址，请确认设备已连接 Wi-Fi 或局域网".to_string())?;
+    .ok_or_else(|| "No usable LAN IPv4 address was detected, please make sure the device is connected to Wi-Fi or a LAN".to_string())?;
   let address = format!("{ip}:{port}");
   let sync_uri = format!("maam-sync://{address}#{}", percent_encode_component(&passphrase));
   let qr_svg = render_qr_svg(&sync_uri)?;
@@ -613,8 +613,8 @@ pub async fn fetch_lan_sync_bundle(
     tokio::net::TcpStream::connect((ip, port)),
   )
   .await
-  .map_err(|_| "连接发送端超时，请确认两台设备在同一局域网且未关闭共享弹窗".to_string())?
-  .map_err(|e| format!("无法连接到 {ip}:{port}：{e}"))?;
+  .map_err(|_| "Timed out while connecting to the sender, please make sure both devices are on the same LAN and the share dialog is still open".to_string())?
+  .map_err(|e| format!("Failed to connect to {ip}:{port}: {e}"))?;
 
   let req = format!(
     "GET /sync HTTP/1.1\r\nHost: {ip}:{port}\r\nX-Sync-Token: {token}\r\nConnection: close\r\n\r\n"
@@ -622,20 +622,20 @@ pub async fn fetch_lan_sync_bundle(
   stream
     .write_all(req.as_bytes())
     .await
-    .map_err(|e| format!("发送同步请求失败: {e}"))?;
+    .map_err(|e| format!("Failed to send the sync request: {e}"))?;
 
   let mut raw = Vec::new();
   let mut chunk = [0u8; 8192];
   loop {
     let n = tokio::time::timeout(Duration::from_secs(20), stream.read(&mut chunk))
       .await
-      .map_err(|_| "接收同步数据超时".to_string())?
-      .map_err(|e| format!("读取同步数据失败: {e}"))?;
+      .map_err(|_| "Timed out while receiving the sync data".to_string())?
+      .map_err(|e| format!("Failed to read the sync data: {e}"))?;
     if n == 0 {
       break;
     }
     if raw.len() + n > MAX_SYNC_BODY_BYTES + 16384 {
-      return Err("同步数据体积超出限制".to_string());
+      return Err("The sync data exceeds the size limit".to_string());
     }
     raw.extend_from_slice(&chunk[..n]);
   }
@@ -643,21 +643,21 @@ pub async fn fetch_lan_sync_bundle(
   let sep = raw
     .windows(4)
     .position(|w| w == b"\r\n\r\n")
-    .ok_or_else(|| "收到无效的局域网同步响应".to_string())?;
+    .ok_or_else(|| "Received an invalid LAN sync response".to_string())?;
   let head = String::from_utf8_lossy(&raw[..sep]);
   let status_line = head.lines().next().unwrap_or("");
   if status_line.contains(" 403 ") {
-    return Err("同步口令不正确，请核对后重试".to_string());
+    return Err("The sync password is incorrect, please verify it and try again".to_string());
   }
   if !status_line.contains(" 200 ") {
-    return Err(format!("发送端拒绝或已停止共享（{status_line}）"));
+    return Err(format!("The sender rejected the request or stopped sharing ({status_line})"));
   }
   let body = std::str::from_utf8(&raw[sep + 4..])
-    .map_err(|_| "同步响应编码无效".to_string())?
+    .map_err(|_| "Invalid sync response encoding".to_string())?
     .trim()
     .to_string();
   if body.is_empty() {
-    return Err("同步响应为空".to_string());
+    return Err("The sync response is empty".to_string());
   }
   Ok(body)
 }
@@ -679,37 +679,37 @@ pub fn normalize_relay_base_url(raw: &str) -> Result<String, String> {
     candidate
   };
   if effective.is_empty() {
-    return Err("请先填写 Cloudflare Worker 中转地址（https://...）".to_string());
+    return Err("Please fill in the Cloudflare Worker relay address (https://...)".to_string());
   }
-  let parsed = Url::parse(effective).map_err(|_| "中转服务地址格式无效".to_string())?;
+  let parsed = Url::parse(effective).map_err(|_| "Invalid relay service address format".to_string())?;
   if parsed.scheme() != "https" {
-    return Err("出于安全考虑，加密中转通道仅支持 HTTPS 地址".to_string());
+    return Err("For security, the encrypted relay channel only supports HTTPS addresses".to_string());
   }
   if !parsed.username().is_empty() || parsed.password().is_some() {
-    return Err("中转服务地址不能包含认证凭据".to_string());
+    return Err("The relay service address must not contain authentication credentials".to_string());
   }
   if parsed.query().is_some() || parsed.fragment().is_some() {
-    return Err("中转服务地址不应包含查询参数或片段".to_string());
+    return Err("The relay service address should not contain query parameters or fragments".to_string());
   }
   let host = parsed
     .host_str()
     .map(str::trim)
     .filter(|h| !h.is_empty())
-    .ok_or_else(|| "中转服务地址缺少域名".to_string())?;
+    .ok_or_else(|| "The relay service address is missing a domain name".to_string())?;
   let lower_host = host.to_ascii_lowercase();
   if lower_host == "localhost" || lower_host.ends_with(".local") {
-    return Err("中转服务地址必须是公网 HTTPS 域名".to_string());
+    return Err("The relay service address must be a public HTTPS domain".to_string());
   }
   if let Ok(ip) = host.parse::<IpAddr>() {
     match ip {
       IpAddr::V4(v4) => {
         if v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified() {
-          return Err("中转服务地址必须是公网 HTTPS 域名".to_string());
+          return Err("The relay service address must be a public HTTPS domain".to_string());
         }
       }
       IpAddr::V6(v6) => {
         if v6.is_loopback() || v6.is_unspecified() {
-          return Err("中转服务地址必须是公网 HTTPS 域名".to_string());
+          return Err("The relay service address must be a public HTTPS domain".to_string());
         }
       }
     }
@@ -743,18 +743,18 @@ pub fn prepare_relay_drop(
   ttl_secs: u64,
 ) -> Result<PreparedRelayDrop, String> {
   let base_url = normalize_relay_base_url(relay_base_url)?;
-  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("序列化同步数据失败: {e}"))?;
+  let plaintext = serde_json::to_vec(payload).map_err(|e| format!("Failed to serialize the sync data: {e}"))?;
 
   let mut key = [0u8; 32];
   let mut nonce_bytes = [0u8; 12];
   OsRng.fill_bytes(&mut key);
   OsRng.fill_bytes(&mut nonce_bytes);
 
-  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "初始化加密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "Failed to initialize the encryptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_bytes);
   let ciphertext = cipher
     .encrypt(nonce, plaintext.as_ref())
-    .map_err(|_| "端到端加密同步数据失败".to_string())?;
+    .map_err(|_| "Failed to encrypt the sync data end-to-end".to_string())?;
 
   let channel_id = random_hex(16);
   let claim_token = random_b64url(16);
@@ -772,9 +772,9 @@ pub fn prepare_relay_drop(
     max_downloads: max_dl,
   };
   let upload_json =
-    serde_json::to_string(&upload).map_err(|e| format!("生成加密中转负载失败: {e}"))?;
+    serde_json::to_string(&upload).map_err(|e| format!("Failed to generate the encrypted relay payload: {e}"))?;
   if upload_json.len() > MAX_RELAY_BODY_BYTES {
-    return Err("同步数据加密后超过 2 MB 中转限制，请改用「加密备份文件」导出同步".to_string());
+    return Err("The encrypted sync data exceeds 2 MB relay limit, please export the sync data via \"Encrypted Backup File\" instead".to_string());
   }
 
   let key_b64 = URL_SAFE_NO_PAD.encode(key);
@@ -816,7 +816,7 @@ pub fn parse_relay_target(
 
   let rest = addr_str
     .strip_prefix("maam-sync://relay/")
-    .ok_or_else(|| "中转同步串格式无效".to_string())?;
+    .ok_or_else(|| "Invalid relay sync string format".to_string())?;
   let (id_part, query_part) = match rest.split_once('?') {
     Some((id, q)) => (id.trim(), Some(q.trim())),
     None => (rest.trim(), None),
@@ -825,7 +825,7 @@ pub fn parse_relay_target(
   if !(24..=64).contains(&id_part.len())
     || !id_part.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
   {
-    return Err("中转通道 ID 无效".to_string());
+    return Err("Relay channel ID is invalid".to_string());
   }
 
   let mut raw_u = String::new();
@@ -844,16 +844,16 @@ pub fn parse_relay_target(
   let (key_b64, claim_token) = frag_str
     .trim()
     .split_once('.')
-    .ok_or_else(|| "中转密钥片段无效或缺失，无法端到端解密".to_string())?;
+    .ok_or_else(|| "The relay key fragment is invalid or missing, end-to-end decryption is impossible".to_string())?;
   let key_vec = URL_SAFE_NO_PAD
     .decode(key_b64.trim())
-    .map_err(|_| "端到端加密密钥损坏".to_string())?;
+    .map_err(|_| "The end-to-end encryption key is corrupted".to_string())?;
   let key: [u8; 32] = key_vec
     .try_into()
-    .map_err(|_| "端到端加密密钥长度无效".to_string())?;
+    .map_err(|_| "The end-to-end encryption key has an invalid length".to_string())?;
   let token = claim_token.trim();
   if token.is_empty() || token.len() > 256 {
-    return Err("中转取件令牌无效".to_string());
+    return Err("Invalid relay pickup token".to_string());
   }
 
   Ok(ParsedRelayTarget {
@@ -866,25 +866,25 @@ pub fn parse_relay_target(
 
 pub fn decrypt_relay_drop(response_json: &str, key: &[u8; 32]) -> Result<SyncBundlePayload, String> {
   let drop: RelayDropDownloadBody =
-    serde_json::from_str(response_json.trim()).map_err(|_| "中转响应格式无效".to_string())?;
+    serde_json::from_str(response_json.trim()).map_err(|_| "Invalid relay response format".to_string())?;
   let nonce_vec = URL_SAFE_NO_PAD
     .decode(drop.nonce.trim())
-    .map_err(|_| "中转密文 nonce 损坏".to_string())?;
+    .map_err(|_| "The relay ciphertext nonce is corrupted".to_string())?;
   if nonce_vec.len() != 12 {
-    return Err("中转密文 nonce 长度无效".to_string());
+    return Err("The relay ciphertext nonce has an invalid length".to_string());
   }
   let ciphertext = B64
     .decode(drop.ciphertext.trim())
-    .map_err(|_| "中转密文数据损坏".to_string())?;
+    .map_err(|_| "The relay ciphertext data is corrupted".to_string())?;
 
-  let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| "初始化解密器失败".to_string())?;
+  let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| "Failed to initialize the decryptor".to_string())?;
   let nonce = Nonce::from_slice(&nonce_vec);
   let plaintext = cipher
     .decrypt(nonce, ciphertext.as_ref())
-    .map_err(|_| "端到端解密失败：密钥不匹配或密文已被篡改".to_string())?;
+    .map_err(|_| "End-to-end decryption failed: the key does not match or the ciphertext has been tampered with".to_string())?;
 
   serde_json::from_slice::<SyncBundlePayload>(&plaintext)
-    .map_err(|_| "解密后同步数据解析失败".to_string())
+    .map_err(|_| "Failed to parse the sync data after decryption".to_string())
 }
 
 async fn relay_http_request(
@@ -904,7 +904,7 @@ async fn relay_http_request(
       .connect_timeout(Duration::from_secs(15))
       .timeout(Duration::from_secs(25))
       .build()
-      .map_err(|e| format!("初始化中转请求失败: {e}"))?;
+      .map_err(|e| format!("Failed to initialize the relay request: {e}"))?;
     let mut req = match method {
       "POST" => client.post(url),
       "DELETE" => client.delete(url),
@@ -919,12 +919,12 @@ async fn relay_http_request(
     let resp = req
       .send()
       .await
-      .map_err(|e| format!("连接加密中转通道失败: {e}"))?;
+      .map_err(|e| format!("Failed to connect to the encrypted relay channel: {e}"))?;
     let status = resp.status().as_u16();
     let text = resp
       .text()
       .await
-      .map_err(|e| format!("读取中转响应失败: {e}"))?;
+      .map_err(|e| format!("Failed to read the relay response: {e}"))?;
     Ok((status, text))
   }
   #[cfg(mobile)]
@@ -944,7 +944,7 @@ pub async fn upload_relay_drop(
   headers.insert("Content-Type".to_string(), "application/json".to_string());
   let (status, body) = relay_http_request(app, "POST", &url, headers, Some(upload_json)).await?;
   if !(200..300).contains(&status) {
-    return Err(format!("上传加密中转通道失败（HTTP {status}）：{body}"));
+    return Err(format!("Failed to upload to the encrypted relay channel (HTTP {status}): {body}"));
   }
   Ok(())
 }
@@ -959,9 +959,9 @@ pub async fn fetch_relay_drop(
   let (status, body) = relay_http_request(app, "GET", &url, headers, None).await?;
   match status {
     200..=299 => Ok(body),
-    404 => Err("该中转同步码已过期、已被拉取销毁或不存在".to_string()),
-    403 => Err("中转取件凭证无效或已超过尝试次数上限".to_string()),
-    _ => Err(format!("中转服务异常（HTTP {status}）")),
+    404 => Err("The relay sync code has expired, has already been pulled and destroyed, or does not exist".to_string()),
+    403 => Err("The relay pickup credential is invalid or has exceeded the maximum number of attempts".to_string()),
+    _ => Err(format!("Relay service error (HTTP {status})")),
   }
 }
 
@@ -976,7 +976,7 @@ pub async fn delete_relay_drop(
   if status == 404 || (200..300).contains(&status) {
     Ok(())
   } else {
-    Err(format!("销毁中转暂存失败（HTTP {status}）"))
+    Err(format!("Failed to destroy the relay stash (HTTP {status})"))
   }
 }
 
@@ -1029,7 +1029,7 @@ mod tests {
 
     let encrypted = encrypt_sync_bundle(&payload, "pass1234").expect("encrypt ok");
     let err = decrypt_sync_bundle(&encrypted, "wrong999").unwrap_err();
-    assert!(err.contains("口令错误"));
+    assert!(err.contains("Wrong sync password"));
     let dec = decrypt_sync_bundle(&encrypted, "pass1234").expect("decrypt ok");
     assert_eq!(dec.accounts.len(), 1);
     assert_eq!(dec.accounts[0].alias, "work@example.com");
@@ -1048,6 +1048,6 @@ mod tests {
     assert_eq!(pass, "123456");
 
     let err = parse_lan_target("8.8.8.8:8080", "123456").unwrap_err();
-    assert!(err.contains("内网"));
+    assert!(err.contains("intranet"));
   }
 }

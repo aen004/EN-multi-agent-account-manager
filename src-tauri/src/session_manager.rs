@@ -1346,7 +1346,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
       return makeLoading();
     }
     if (host.endsWith('muse.ai') && /^\/blocked\b/.test(path)) {
-      return makePageError('账号需安全验证或受限，请在右侧处理');
+      return makePageError('This account needs security verification or is restricted; please handle it on the right side');
     }
     if (hasChatComposer && window.__maamAuthCheck && window.__maamAuthCheck.status === 'invalid') {
       if (Date.now() - (window.__maamAuthCheck.checkedAt || 0) > 5000) {
@@ -1390,7 +1390,7 @@ const IDENTITY_PROBE_JS: &str = r#"(() => {
         if (ac.status === 'invalid') {
           return makeLoggedOut(true);
         }
-        return makePageError(isDegradedMuseSettings ? '登录态异常，请退出或清理重登' : '页面出错，请检查代理或清理重登');
+        return makePageError(isDegradedMuseSettings ? 'Login state abnormal; please log out or clear and log in again' : 'Page error; please check the proxy or clear and log in again');
       }
       if (!/^\/(settings|profile|account)\b/.test(path) && (!ac || ac.status === 'unknown') && (!ac || ac.inflight || !ac.checkedAt)) {
         return makeLoading();
@@ -2160,7 +2160,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
 
     const authReason = findAuthPrompt();
     if (authReason) {
-      return JSON.stringify({ ok: false, status: 'needs_auth', error: '检测到页面授权确认，请前往该账号页面点击允许' });
+      return JSON.stringify({ ok: false, status: 'needs_auth', error: 'Detected a page authorization confirmation; please go to the account page and click Allow' });
     }
 
     const loginInputs = document.querySelectorAll('input[type="password"], input[type="email"]');
@@ -2212,7 +2212,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
 
     if (!composer) {
       if ((window.__maamAuthCheck && window.__maamAuthCheck.status === 'invalid') || hasLoginForm || /^\/(login|signin|signup|auth)\b/.test(path)) {
-        return JSON.stringify({ ok: false, status: 'logged_out', error: '该账号登录态已失效，请前往重新登录' });
+        return JSON.stringify({ ok: false, status: 'logged_out', error: 'This account's login state has expired; please log in again' });
       }
       const bodyTxt = (document.body && document.body.innerText) || '';
       const hasRetryBtn = Array.from(document.querySelectorAll('button, a, [role="button"]')).some((el) => {
@@ -2221,7 +2221,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
         return /^(?:重试|Try again|退出|Log out)$/i.test(label);
       });
       if (/^\/blocked\b/.test(path) || (/(?:^|\n)\s*(?:出错了|Something went wrong|Application Error|应用出错)\s*(?:\n|$)/.test(bodyTxt) && hasRetryBtn)) {
-        return JSON.stringify({ ok: false, status: 'page_error', error: '该账号页面出错，请检查代理或清理重登' });
+        return JSON.stringify({ ok: false, status: 'page_error', error: 'This account's page has an error; please check the proxy or clear and log in again' });
       }
       if (host.includes('hark.com')) {
         const tabs = Array.from(document.querySelectorAll('button, a, [role="tab"]'));
@@ -2234,7 +2234,7 @@ fn build_group_send_js(adapter: &SiteAdapterConfig, job_id: &str, prompt_text: &
           }
         }
       }
-      return JSON.stringify({ ok: false, status: 'no_composer', error: '当前页面未找到聊天输入框，请切换至该账号会话页检查' });
+      return JSON.stringify({ ok: false, status: 'no_composer', error: 'No chat input box found on the current page; please switch to the account's session page to check' });
     }
 
     const resolveChatColumn = (comp) => {
@@ -2641,7 +2641,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     const jobId = __JOB_ID__;
     const job = window.__maamGroupJobs && window.__maamGroupJobs[jobId];
     if (!job) {
-      return JSON.stringify({ state: 'error', text: '', error: '页面已刷新或任务上下文已丢失' });
+      return JSON.stringify({ state: 'error', text: '', error: 'The page was refreshed or the task context was lost' });
     }
 
     const isVisibleEl = (el, minW = 16, minH = 12) => {
@@ -2692,7 +2692,7 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
 
     const authReason = findAuthPrompt();
     if (authReason) {
-      return JSON.stringify({ state: 'needs_auth', text: job.lastText || '', error: '该账号触发授权确认，请前往原生页面点击允许后重试' });
+      return JSON.stringify({ state: 'needs_auth', text: job.lastText || '', error: 'This account triggered an authorization confirmation; please click Allow on the native page and try again' });
     }
 
     const isInteractiveBtn = (b) => {
@@ -3328,10 +3328,10 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
     if (!isGenerating && fatalChatNet && (now - (fatalChatNet.updatedAt || fatalChatNet.startedAt)) >= 2500) {
       cleanupJob();
       const msg = (fatalChatNet.status === 401 || fatalChatNet.status === 403)
-        ? ('目标站点鉴权失效（HTTP ' + fatalChatNet.status + '），请前往该账号页面重新登录')
+        ? ('Target site authentication failed (HTTP ' + fatalChatNet.status + '); please log in again on the account page')
         : fatalChatNet.status === 429
-          ? '触发目标站点限流（HTTP 429），请稍后点击重试'
-          : ('目标接口报错（HTTP ' + fatalChatNet.status + (fatalChatNet.errorSnippet ? '：' + fatalChatNet.errorSnippet : '') + '）');
+          ? 'Target site rate limit triggered (HTTP 429); please try again later'
+          : ('Target API error (HTTP ' + fatalChatNet.status + (fatalChatNet.errorSnippet ? ': ' + fatalChatNet.errorSnippet : '') + ')');
       return JSON.stringify({ state: 'error', text: '', error: msg });
     }
 
@@ -3343,8 +3343,8 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
 
     if (isAsyncAgent && !job.lastText && !progressText && sentIntoDom && elapsedMs >= 7000) {
       progressText = okPost
-        ? ('服务端已接收（HTTP ' + okPost.status + '），等待异步回复…')
-        : '消息已发出，等待服务端响应…';
+        ? ('Server received it (HTTP ' + okPost.status + '); waiting for the async reply…')
+        : 'Message sent; waiting for the server response…';
     }
 
     const timedOut = stillUnsent
@@ -3356,12 +3356,12 @@ fn build_group_poll_js(adapter: &SiteAdapterConfig, job_id: &str) -> String {
       cleanupJob();
       const waitedSec = Math.round(elapsedMs / 1000);
       const msg = stillUnsent
-        ? '消息已填入但未能自动触发发送，请前往该账号页面检查输入框'
+        ? 'The message was filled in but sending was not triggered automatically; please check the input box on the account page'
         : okPost
-          ? ('服务端已接收消息（HTTP ' + okPost.status + '，已等待 ' + waitedSec + ' 秒），但未返回回复（可能服务端静默跳过或长连接中断），可前往查看或手动重试')
+          ? ('The server received the message (HTTP ' + okPost.status + ', waited ' + waitedSec + 's) but returned no reply (it may have been silently skipped or the long connection dropped); you can check it or retry manually')
           : (!sentIntoDom && !relevantNet.some((e) => e.method === 'POST'))
-            ? '未检测到发送请求发出，请检查该账号登录或网络状态后重试'
-            : ('发送后未检测到新回复（已等待 ' + waitedSec + ' 秒），可前往查看或手动重试');
+            ? 'No send request was detected; please check the account login or network status and try again'
+            : ('No new reply detected after sending (waited ' + waitedSec + 's); you can check it or retry manually');
       return JSON.stringify({ state: 'error', text: '', error: msg });
     }
 
@@ -3764,7 +3764,7 @@ fn build_group_sync_latest_js(adapter: &SiteAdapterConfig, raw_user_content: &st
     return JSON.stringify({
       ok: Boolean(text),
       text: text || '',
-      error: text ? '' : '未在当前页面检测到可同步的助手回复',
+      error: text ? '' : 'No syncable assistant reply detected on the current page',
     });
   } catch (err) {
     return JSON.stringify({ ok: false, text: '', error: String(err) });
@@ -4165,11 +4165,11 @@ impl SessionManager {
           Self::toggle_main_window(app_cb);
         }
       })
-      .map_err(|e| format!("快捷键格式无效或已被其他应用占用: {e}"))?;
+      .map_err(|e| format!("Invalid shortcut format or already in use by another app: {e}"))?;
       Ok(true)
     })
     .await
-    .map_err(|e| format!("应用全局快捷键中断: {e}"))?
+    .map_err(|e| format!("App global shortcut interrupted: {e}"))?
   }
 
   fn snapshot_from_locked(locked: &InnerState) -> ManagerSnapshot {
@@ -4325,7 +4325,7 @@ impl SessionManager {
         if in_cleanup || !exists {
           locked.store.last_committed = None;
           let _ = save_store_atomic(&locked.store_path, &locked.store);
-          locked.notice = Some("上次记录的账号键不存在或已清理，已回到管理页".to_string());
+          locked.notice = Some("The previously recorded account key no longer exists or was cleared; returned to the management page".to_string());
           None
         } else if !enabled {
           None
@@ -4831,14 +4831,14 @@ impl SessionManager {
     app: &AppHandle,
     raw_provider: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
     let next_seq = self.current_seq.fetch_add(1, Ordering::SeqCst) + 1;
 
     #[cfg(desktop)]
     let warm_restore = {
       let mut locked = self.inner.lock().await;
       let spec = resolve_provider(&provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+        .ok_or_else(|| "Service configuration not found".to_string())?;
       locked.active_group_id = None;
       locked.selected_provider_id = provider_id.clone();
       self.hide_foreground_slot(app, next_seq, &mut locked).await;
@@ -4873,7 +4873,7 @@ impl SessionManager {
     {
       let mut locked = self.inner.lock().await;
       let _ = resolve_provider(&provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+        .ok_or_else(|| "Service configuration not found".to_string())?;
       locked.active_group_id = None;
       locked.selected_provider_id = provider_id;
       self.hide_foreground_slot(app, next_seq, &mut locked).await;
@@ -4893,7 +4893,7 @@ impl SessionManager {
     raw_timezone: Option<&str>,
     raw_cookies: Option<&str>,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
     let trimmed = raw_alias.trim();
     let (alias, auto_alias) = if trimmed.is_empty() {
       ("待登录账号".to_string(), true)
@@ -4911,15 +4911,15 @@ impl SessionManager {
 
     let (parsed_cookie_specs, cookie_hint, url_opt, spec_enabled_check) = {
       let spec = resolve_provider(&provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+        .ok_or_else(|| "Service configuration not found".to_string())?;
       if !spec.info.enabled {
-        return Err(format!("{} 当前待接入，暂不支持添加内嵌账号", spec.info.name));
+        return Err(format!("{} is pending onboarding and does not support embedded accounts yet", spec.info.name));
       }
       if let Some(raw_ck) = cookie_raw_opt {
-        let url = Url::parse(&spec.info.entry_url).map_err(|_| "服务入口地址无效".to_string())?;
+        let url = Url::parse(&spec.info.entry_url).map_err(|_| "Invalid service entry URL".to_string())?;
         let default_host = url
           .host_str()
-          .ok_or_else(|| "服务入口域名无效".to_string())?
+          .ok_or_else(|| "Invalid service entry domain".to_string())?
           .to_string();
         let specs = platform::parse_imported_cookies(
           raw_ck,
@@ -4938,7 +4938,7 @@ impl SessionManager {
     let (created_key, profile_dir) = {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("请先处理 UUID 归属冲突后再新增账号".to_string());
+        return Err("Please resolve the UUID ownership conflict before adding an account".to_string());
       }
 
       let uuid = loop {
@@ -5014,7 +5014,7 @@ impl SessionManager {
       let _ = self.switch_account_internal(app, created_key, false).await?;
       let snap = {
         let mut locked = self.inner.lock().await;
-        locked.notice = Some("已通过 Cookie 添加一个账号".to_string());
+        locked.notice = Some("Added an account via cookie".to_string());
         Self::snapshot_from_locked(&locked)
       };
       self.emit_snapshot(app, &snap);
@@ -5029,12 +5029,12 @@ impl SessionManager {
     raw_provider: &str,
     raw_proxy_url: &str,
   ) -> Result<ProxyTestResult, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
     let entry_url = {
       let locked = self.inner.lock().await;
       let _ = locked;
       resolve_provider(&provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?
+        .ok_or_else(|| "Service configuration not found".to_string())?
         .info
         .entry_url
     };
@@ -5050,27 +5050,27 @@ impl SessionManager {
     raw_proxy_url: Option<&str>,
     raw_timezone: Option<&str>,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let alias = raw_alias.trim();
     if alias.is_empty()
       && raw_timezone.is_none()
       && (raw_proxy_url.is_none() || !platform::SUPPORTS_ACCOUNT_PROXY)
     {
-      return Err("账号别名不能为空".to_string());
+      return Err("Account alias cannot be empty".to_string());
     }
     let proxy_update = raw_proxy_url.map(platform::parse_account_proxy).transpose()?;
     let timezone_update = raw_timezone.map(platform::parse_account_timezone).transpose()?;
 
     let mut locked = self.inner.lock().await;
     let spec = resolve_provider(&provider_id)
-      .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+      .ok_or_else(|| "Service configuration not found".to_string())?;
     let index = locked
       .store
       .accounts
       .iter()
       .position(|a| a.provider_id == provider_id && a.uuid == uuid)
-      .ok_or_else(|| "未找到匹配的账号记录".to_string())?;
+      .ok_or_else(|| "No matching account record found".to_string())?;
     let mut updated = locked.store.accounts[index].clone();
     if !alias.is_empty() {
       updated.alias = alias.to_string();
@@ -5085,7 +5085,7 @@ impl SessionManager {
     let proxy_changed = updated.proxy_url != locked.store.accounts[index].proxy_url;
     let timezone_changed = updated.timezone != locked.store.accounts[index].timezone;
     if (proxy_changed || timezone_changed) && !locked.conflicts.is_empty() {
-      return Err("请先处理 UUID 归属冲突后再修改代理或时区".to_string());
+      return Err("Please resolve the UUID ownership conflict before changing the proxy or time zone".to_string());
     }
     if updated == locked.store.accounts[index] {
       return Ok(Self::snapshot_from_locked(&locked));
@@ -5144,34 +5144,34 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<(), String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid,
     };
     let locked = self.inner.lock().await;
     if !locked.conflicts.is_empty() {
-      return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
+      return Err("A UUID ownership conflict exists; please complete the ownership decision first".to_string());
     }
     if locked.store.pending_cleanup.contains(&key)
       || !locked.store.accounts.iter().any(|account| {
         account.provider_id == key.provider_id && account.uuid == key.uuid
       })
     {
-      return Err("账号归属核对失败，未找到可用的账号".to_string());
+      return Err("Account ownership verification failed; no usable account found".to_string());
     }
     let spec = resolve_provider(&provider_id)
-      .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+      .ok_or_else(|| "Service configuration not found".to_string())?;
     if !spec.info.enabled {
-      return Err("该服务尚未开放应用内嵌".to_string());
+      return Err("This service does not support in-app embedding yet".to_string());
     }
-    let url = Url::parse(&spec.info.entry_url).map_err(|_| "服务入口地址无效".to_string())?;
+    let url = Url::parse(&spec.info.entry_url).map_err(|_| "Invalid service entry URL".to_string())?;
 
     #[cfg(target_os = "macos")]
     {
       drop(locked);
-      let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
+      let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account identifier".to_string())?;
       let (header, summary) = platform::read_macos_cookies_for_url(app, uuid, url).await?;
       self.apply_cookie_expiry_summary(app, &key, summary).await;
       platform::write_cookie_clipboard(app, header).await
@@ -5193,7 +5193,7 @@ impl SessionManager {
     {
       drop(locked);
       let _ = (app, url);
-      Err("当前平台不支持复制 Cookie".to_string())
+      Err("Copying cookies is not supported on this platform".to_string())
     }
   }
 
@@ -5206,7 +5206,7 @@ impl SessionManager {
       let current_ms = now_ms();
       let cookies = webview
         .cookies_for_url(url)
-        .map_err(|_| "读取账号 Cookie 失败".to_string())?;
+        .map_err(|_| "Failed to read account cookies".to_string())?;
       let mut pairs = Vec::with_capacity(cookies.len());
       let mut metas = Vec::with_capacity(cookies.len());
       for cookie in &cookies {
@@ -5231,7 +5231,7 @@ impl SessionManager {
       Ok((header, summary))
     })
     .await
-    .map_err(|_| "读取账号 Cookie 中断".to_string())?
+    .map_err(|_| "Reading account cookies was interrupted".to_string())?
   }
 
   #[cfg(windows)]
@@ -5243,20 +5243,20 @@ impl SessionManager {
     url: Url,
   ) -> Result<(String, platform::CookieExpirySummary), String> {
     let profile_dir = locked.app_data_dir.join("profiles").join(&key.uuid);
-    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
+    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account identifier".to_string())?;
     let existing = locked.warm_pool.get(key).and_then(|entry| app.get_webview(&entry.webview_label));
     let temporary = existing.is_none();
     let webview = match existing {
       Some(webview) => webview,
       None => {
         if !profile_dir.is_dir() {
-          return Err("该账号暂无可复制的 Cookie，请先登录".to_string());
+          return Err("This account has no cookies to copy yet; please log in first".to_string());
         }
         let account = locked.store.accounts.iter().find(|account| {
           account.provider_id == key.provider_id && account.uuid == key.uuid
-        }).ok_or_else(|| "未找到可用的账号".to_string())?;
+        }).ok_or_else(|| "No usable account found".to_string())?;
         let proxy = platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?;
-        let window = app.get_window("main").ok_or_else(|| "主窗口不存在".to_string())?;
+        let window = app.get_window("main").ok_or_else(|| "Main window does not exist".to_string())?;
         let instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
         let builder = tauri::webview::WebviewBuilder::new(
           format!("cookie-{instance_id}"),
@@ -5269,7 +5269,7 @@ impl SessionManager {
           platform::with_windows_account_proxy(builder, proxy.as_ref(), &app.config().identifier)?;
         let (position, size) = Self::initial_hidden_child_rect(&window);
         let webview = window.add_child(builder, position, size)
-          .map_err(|_| "无法打开该账号的会话资料，请重试".to_string())?;
+          .map_err(|_| "Could not open this account's session data; please try again".to_string())?;
         let _ = webview.hide();
         webview
       }
@@ -5294,7 +5294,7 @@ impl SessionManager {
     urls: Vec<Url>,
   ) -> Result<Vec<platform::ImportedCookieSpec>, String> {
     let profile_dir = locked.app_data_dir.join("profiles").join(&key.uuid);
-    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
+    let uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account identifier".to_string())?;
     let existing = locked
       .warm_pool
       .get(key)
@@ -5311,12 +5311,12 @@ impl SessionManager {
           .accounts
           .iter()
           .find(|account| account.provider_id == key.provider_id && account.uuid == key.uuid)
-          .ok_or_else(|| "未找到可用的账号".to_string())?;
+          .ok_or_else(|| "No usable account found".to_string())?;
         let proxy =
           platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?;
         let window = app
           .get_window("main")
-          .ok_or_else(|| "主窗口不存在".to_string())?;
+          .ok_or_else(|| "Main window does not exist".to_string())?;
         let instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
         let builder = tauri::webview::WebviewBuilder::new(
           format!("sync-cookie-{instance_id}"),
@@ -5330,7 +5330,7 @@ impl SessionManager {
         let (position, size) = Self::initial_hidden_child_rect(&window);
         let webview = window
           .add_child(builder, position, size)
-          .map_err(|_| "无法打开该账号的会话资料".to_string())?;
+          .map_err(|_| "Could not open this account's session data".to_string())?;
         let _ = webview.hide();
         webview
       }
@@ -5391,7 +5391,7 @@ impl SessionManager {
         Ok::<Vec<platform::ImportedCookieSpec>, String>(out)
       })
       .await
-      .map_err(|_| "读取账号 Cookie 中断".to_string())?
+      .map_err(|_| "Reading account cookies was interrupted".to_string())?
     }
     .await;
 
@@ -5413,7 +5413,7 @@ impl SessionManager {
     #[cfg(desktop)]
     {
       let _ = url;
-      let parsed_uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
+      let parsed_uuid = Uuid::parse_str(&key.uuid).map_err(|_| "Invalid account identifier".to_string())?;
       let tauri_cookies = specs
         .iter()
         .map(platform::imported_cookie_to_tauri)
@@ -5431,7 +5431,7 @@ impl SessionManager {
         Some(wv) => (wv, false),
         None => {
           let proxy = platform::parse_account_proxy(proxy_raw)?;
-          let window = app.get_window("main").ok_or_else(|| "主窗口不存在".to_string())?;
+          let window = app.get_window("main").ok_or_else(|| "Main window does not exist".to_string())?;
           let instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
           #[allow(unused_mut)]
           let mut builder = tauri::webview::WebviewBuilder::new(
@@ -5462,7 +5462,7 @@ impl SessionManager {
           let (position, size) = Self::initial_hidden_child_rect(&window);
           let temp_wv = window
             .add_child(builder, position, size)
-            .map_err(|_| "无法创建 Cookie 导入视图，请重试".to_string())?;
+            .map_err(|_| "Could not create the cookie import view; please try again".to_string())?;
           let _ = temp_wv.hide();
           (temp_wv, true)
         }
@@ -5472,7 +5472,7 @@ impl SessionManager {
         platform::verify_desktop_profile_binding(&wv, parsed_uuid, profile_dir).await?;
         for cookie in tauri_cookies {
           wv.set_cookie(cookie)
-            .map_err(|err| format!("写入 Cookie 失败: {err}"))?;
+            .map_err(|err| format!("Failed to write cookies: {err}"))?;
         }
         tokio::time::sleep(std::time::Duration::from_millis(120)).await;
         #[cfg(windows)]
@@ -5508,7 +5508,7 @@ impl SessionManager {
     #[cfg(not(any(desktop, mobile)))]
     {
       let _ = (self, app, key, url, proxy_raw, profile_dir, specs);
-      Err("当前平台不支持导入 Cookie".to_string())
+      Err("Importing cookies is not supported on this platform".to_string())
     }
   }
 
@@ -5519,8 +5519,8 @@ impl SessionManager {
     raw_uuid: &str,
     raw_cookies: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5529,26 +5529,26 @@ impl SessionManager {
     let (spec, url, default_host, proxy_raw, profile_dir) = {
       let locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
+        return Err("A UUID ownership conflict exists; please complete the ownership decision first".to_string());
       }
       if locked.store.pending_cleanup.contains(&key) {
-        return Err("该账号正在清理缓存，请稍后再试".to_string());
+        return Err("This account is clearing its cache; please try again later".to_string());
       }
       let account = locked
         .store
         .accounts
         .iter()
         .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
-        .ok_or_else(|| "未找到对应的账号记录".to_string())?;
+        .ok_or_else(|| "Account record not found".to_string())?;
       let spec = resolve_provider(&provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+        .ok_or_else(|| "Service configuration not found".to_string())?;
       if !spec.info.enabled {
-        return Err("该服务尚未开放应用内嵌".to_string());
+        return Err("This service does not support in-app embedding yet".to_string());
       }
-      let url = Url::parse(&spec.info.entry_url).map_err(|_| "服务入口地址无效".to_string())?;
+      let url = Url::parse(&spec.info.entry_url).map_err(|_| "Invalid service entry URL".to_string())?;
       let default_host = url
         .host_str()
-        .ok_or_else(|| "服务入口域名无效".to_string())?
+        .ok_or_else(|| "Invalid service entry domain".to_string())?
         .to_string();
       (
         spec,
@@ -5604,7 +5604,7 @@ impl SessionManager {
         let _ = self.reload_account(app, raw_provider, raw_uuid).await?;
         let snap = {
           let mut locked = self.inner.lock().await;
-          locked.notice = Some("已通过 Cookie 更新账号登录态并刷新页面".to_string());
+          locked.notice = Some("Updated the account login state via cookie and refreshed the page".to_string());
           Self::snapshot_from_locked(&locked)
         };
         self.emit_snapshot(app, &snap);
@@ -5619,7 +5619,7 @@ impl SessionManager {
 
       let snap = {
         let mut locked = self.inner.lock().await;
-        locked.notice = Some("已通过 Cookie 更新账号登录态，点击账号即可加载".to_string());
+        locked.notice = Some("Updated the account login state via cookie; click the account to load it".to_string());
         Self::snapshot_from_locked(&locked)
       };
       self.emit_snapshot(app, &snap);
@@ -5644,7 +5644,7 @@ impl SessionManager {
           target.auth_state = AuthState::Unknown;
         }
         let _ = save_store_atomic(&locked.store_path, &locked.store);
-        locked.notice = Some("已通过 Cookie 更新账号登录态，点击账号即可进入".to_string());
+        locked.notice = Some("Updated the account login state via cookie; click the account to open it".to_string());
         Self::snapshot_from_locked(&locked)
       };
       self.emit_snapshot(app, &snap);
@@ -5654,7 +5654,7 @@ impl SessionManager {
     #[cfg(not(any(desktop, mobile)))]
     {
       let _ = (win_cold_summary, cookie_hint);
-      Err("当前平台不支持导入 Cookie".to_string())
+      Err("Importing cookies is not supported on this platform".to_string())
     }
   }
 
@@ -5664,8 +5664,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5674,14 +5674,14 @@ impl SessionManager {
     let closed_desktop_view = {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
+        return Err("A UUID ownership conflict exists; please complete the ownership decision first".to_string());
       }
       let idx = locked
         .store
         .accounts
         .iter()
         .position(|a| a.provider_id == provider_id && a.uuid == uuid)
-        .ok_or_else(|| "账号归属核对失败，未找到该账号".to_string())?;
+        .ok_or_else(|| "Account ownership verification failed; account not found".to_string())?;
 
       locked.store.accounts.remove(idx);
       for group in &mut locked.store.group_chats {
@@ -5758,10 +5758,10 @@ impl SessionManager {
     raw_provider: &str,
     ordered_uuids: Vec<String>,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
     let mut locked = self.inner.lock().await;
     if !locked.conflicts.is_empty() {
-      return Err("存在 UUID 归属冲突，请先处理冲突后再调整顺序".to_string());
+      return Err("A UUID ownership conflict exists; please resolve the conflict before reordering".to_string());
     }
 
     let slot_indices: Vec<usize> = locked
@@ -5773,7 +5773,7 @@ impl SessionManager {
       .collect();
 
     if ordered_uuids.len() != slot_indices.len() {
-      return Err("账号数量变化，请刷新后重试".to_string());
+      return Err("The account count changed; please refresh and try again".to_string());
     }
 
     let existing_by_uuid: HashMap<String, usize> = slot_indices
@@ -5784,13 +5784,13 @@ impl SessionManager {
     let mut seen = HashSet::with_capacity(ordered_uuids.len());
     let mut reordered = Vec::with_capacity(ordered_uuids.len());
     for raw_uuid in ordered_uuids {
-      let uuid = normalize_uuid(&raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+      let uuid = normalize_uuid(&raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
       if !seen.insert(uuid.clone()) {
-        return Err("存在重复的账号排序项".to_string());
+        return Err("Duplicate account ordering entries exist".to_string());
       }
       let &src_idx = existing_by_uuid
         .get(&uuid)
-        .ok_or_else(|| "账号列表已变更，请刷新后重试".to_string())?;
+        .ok_or_else(|| "The account list changed; please refresh and try again".to_string())?;
       reordered.push(locked.store.accounts[src_idx].clone());
     }
 
@@ -5820,8 +5820,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5839,12 +5839,12 @@ impl SessionManager {
           .find(|a| a.provider_id == provider_id && a.uuid == uuid)
           .cloned()
         else {
-          return Err("未找到对应的账号记录".to_string());
+          return Err("Account record not found".to_string());
         };
         let spec = resolve_provider(&provider_id)
-          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+          .ok_or_else(|| "Service configuration not found".to_string())?;
         if !spec.info.enabled {
-          return Err("该服务尚未开放应用内嵌".to_string());
+          return Err("This service does not support in-app embedding yet".to_string());
         }
         let was_active = locked
           .active_slot
@@ -5884,7 +5884,7 @@ impl SessionManager {
         .iter()
         .any(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
       {
-        return Err("未找到对应的账号记录".to_string());
+        return Err("Account record not found".to_string());
       }
       Ok(Self::snapshot_from_locked(&locked))
     }
@@ -5896,8 +5896,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let key = AccountKey {
       provider_id: provider_id.clone(),
       uuid: uuid.clone(),
@@ -5906,14 +5906,14 @@ impl SessionManager {
     let (was_active, closed_desktop_view) = {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("存在 UUID 归属冲突，请先完成归属裁决".to_string());
+        return Err("A UUID ownership conflict exists; please complete the ownership decision first".to_string());
       }
       let idx = locked
         .store
         .accounts
         .iter()
         .position(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
-        .ok_or_else(|| "未找到对应的账号记录".to_string())?;
+        .ok_or_else(|| "Account record not found".to_string())?;
 
       let active_matches = locked
         .active_slot
@@ -5993,7 +5993,7 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let shortcut = raw_shortcut.trim().to_string();
     if shortcut.chars().count() > 80 {
-      return Err("全局快捷键长度过长".to_string());
+      return Err("Global shortcut is too long".to_string());
     }
 
     #[cfg(desktop)]
@@ -6119,13 +6119,13 @@ impl SessionManager {
         .unwrap()
         .get(&download_id)
         .cloned()
-        .ok_or_else(|| "未找到对应的下载文件记录".to_string())?;
+        .ok_or_else(|| "Download record not found".to_string())?;
       platform::reveal_path_in_file_manager(&path)
     }
     #[cfg(not(desktop))]
     {
       let _ = download_id;
-      Err("当前平台不支持打开本地文件夹".to_string())
+      Err("Opening local folders is not supported on this platform".to_string())
     }
   }
 
@@ -6159,7 +6159,7 @@ impl SessionManager {
     let (accounts, group_chats, external_agents) = {
       let locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("存在 UUID 归属冲突，请先处理冲突后再导出".to_string());
+        return Err("A UUID ownership conflict exists; please resolve the conflict before exporting".to_string());
       }
       let accounts = locked
         .store
@@ -6300,7 +6300,7 @@ impl SessionManager {
     {
       let mut locked = self.inner.lock().await;
       if !locked.conflicts.is_empty() {
-        return Err("存在 UUID 归属冲突，请先处理冲突后再导入".to_string());
+        return Err("A UUID ownership conflict exists; please resolve the conflict before importing".to_string());
       }
 
       for mut incoming in payload.accounts {
@@ -6360,7 +6360,7 @@ impl SessionManager {
           rec.cookie_expires_at_ms = None;
           rec.cookie_session_only = false;
           if rec.alias.trim().is_empty() {
-            rec.alias = format!("账号 {}", locked.store.accounts.len() + 1);
+            rec.alias = format!("Account {}", locked.store.accounts.len() + 1);
             rec.auto_alias = true;
           }
           locked.store.accounts.push(rec);
@@ -6497,7 +6497,7 @@ impl SessionManager {
       }
       let _ = save_store_atomic(&locked.store_path, &locked.store);
       locked.notice = Some(format!(
-        "同步完成：新增 {} 个账号，更新 {} 个账号，写入 {} 个账号登录态",
+        "Sync complete: {} accounts added, {} accounts updated, {} account login states written",
         added_accounts, updated_accounts, imported_cookie_accounts
       ));
       Self::snapshot_from_locked(&locked)
@@ -6663,7 +6663,7 @@ impl SessionManager {
       mode: "relay".to_string(),
       relay_url: Some(base_url),
       address: format!("{host} / {}", &prepared.channel_id[..8]),
-      passphrase: "每次随机 256-bit 密钥（仅含于二维码）".to_string(),
+      passphrase: "A fresh random 256-bit key each time (only included in the QR code)".to_string(),
       sync_uri: prepared.sync_uri,
       qr_svg: prepared.qr_svg,
       expires_at_ms: prepared.expires_at_ms,
@@ -6717,7 +6717,7 @@ impl SessionManager {
     #[cfg(not(mobile))]
     {
       let _ = app;
-      Err("桌面端请使用加密备份文件或输入局域网同步地址".to_string())
+      Err("On desktop, please use an encrypted backup file or enter a LAN sync address".to_string())
     }
   }
 
@@ -6740,12 +6740,12 @@ impl SessionManager {
     app: &AppHandle,
     raw_provider: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
     let homepage = {
       let locked = self.inner.lock().await;
       let _ = locked;
       resolve_provider(&provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?
+        .ok_or_else(|| "Service configuration not found".to_string())?
         .info
         .homepage_url
     };
@@ -6769,8 +6769,8 @@ impl SessionManager {
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
     let keep_provider =
-      ProviderId::parse(keep_provider_raw).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+      ProviderId::parse(keep_provider_raw).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
 
     let mut locked = self.inner.lock().await;
     let mut kept_first = false;
@@ -6803,8 +6803,8 @@ impl SessionManager {
     raw_provider: &str,
     raw_uuid: &str,
   ) -> Result<ManagerSnapshot, String> {
-    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "Invalid service identifier".to_string())?;
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "Invalid account UUID".to_string())?;
     let key = AccountKey { provider_id, uuid };
     self.switch_account_internal(app, key, false).await
   }
@@ -7047,16 +7047,16 @@ impl SessionManager {
       let plan = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("存在 UUID 归属冲突，已停留在管理页".to_string());
+          return Err("A UUID ownership conflict exists; stayed on the management page".to_string());
         }
         let spec = resolve_provider(&key.provider_id)
-          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+          .ok_or_else(|| "Service configuration not found".to_string())?;
         if !spec.info.enabled {
-          return Err(format!("{} 尚未开放应用内嵌", spec.info.name));
+          return Err(format!("{} does not support in-app embedding yet", spec.info.name));
         }
         if locked.store.pending_cleanup.contains(&key) {
           self.hide_foreground_slot(app, next_seq, &mut locked).await;
-          locked.notice = Some("该账号正在清理本地资料，请稍后重试或重新创建".to_string());
+          locked.notice = Some("This account is clearing its local data; please try again later or recreate it".to_string());
           DesktopSwitchPlan::Abort(Self::snapshot_from_locked(&locked))
         } else {
           let Some(acc) = locked
@@ -7067,7 +7067,7 @@ impl SessionManager {
             .cloned()
           else {
             self.hide_foreground_slot(app, next_seq, &mut locked).await;
-            locked.notice = Some("账号归属核对失败，已回到管理页".to_string());
+            locked.notice = Some("Account ownership verification failed; returned to the management page".to_string());
             return Ok(Self::snapshot_from_locked(&locked));
           };
 
@@ -7143,7 +7143,7 @@ impl SessionManager {
               locked.store.last_committed = Some(key.clone());
               if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
                 locked.store.last_committed = prev_last;
-                locked.notice = Some(format!("提交账号记录写盘失败: {err}"));
+                locked.notice = Some(format!("Failed to save the account record: {err}"));
                 DesktopSwitchPlan::Abort(Self::snapshot_from_locked(&locked))
               } else {
                 locked
@@ -7273,16 +7273,16 @@ impl SessionManager {
       let account_record = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("存在 UUID 归属冲突，已停留在管理页".to_string());
+          return Err("A UUID ownership conflict exists; stayed on the management page".to_string());
         }
         let spec = resolve_provider(&key.provider_id)
-          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+          .ok_or_else(|| "Service configuration not found".to_string())?;
         if !spec.info.enabled {
-          return Err(format!("{} 尚未开放应用内嵌", spec.info.name));
+          return Err(format!("{} does not support in-app embedding yet", spec.info.name));
         }
         if locked.store.pending_cleanup.contains(&key) {
           self.hide_foreground_slot(app, next_seq, &mut locked).await;
-          locked.notice = Some("该账号正在清理本地资料，请稍后重试或重新创建".to_string());
+          locked.notice = Some("This account is clearing its local data; please try again later or recreate it".to_string());
           return Ok(Self::snapshot_from_locked(&locked));
         }
         let Some(acc) = locked
@@ -7293,7 +7293,7 @@ impl SessionManager {
           .cloned()
         else {
           self.hide_foreground_slot(app, next_seq, &mut locked).await;
-          locked.notice = Some("账号归属核对失败，已回到管理页".to_string());
+          locked.notice = Some("Account ownership verification failed; returned to the management page".to_string());
           return Ok(Self::snapshot_from_locked(&locked));
         };
         platform::parse_account_proxy(acc.proxy_url.as_deref().unwrap_or_default())?;
@@ -7324,7 +7324,7 @@ impl SessionManager {
       .path_segments()
       .and_then(|mut segments| segments.rfind(|s| !s.is_empty()))
       .filter(|s| !s.is_empty())
-      .unwrap_or("下载文件")
+      .unwrap_or("Downloaded file")
       .to_string()
   }
 
@@ -7404,7 +7404,7 @@ impl SessionManager {
               id: download_id,
               filename,
               status: "failed",
-              error: Some("下载未完成或已取消".to_string()),
+              error: Some("Download incomplete or cancelled".to_string()),
             },
           );
         }
@@ -7550,8 +7550,8 @@ impl SessionManager {
 
       let popup_title = url
         .host_str()
-        .map(|h| format!("登录认证 · {h}"))
-        .unwrap_or_else(|| "登录认证".to_string());
+        .map(|h| format!("Login · {h}"))
+        .unwrap_or_else(|| "Login".to_string());
 
       let popup_mgr_dl = Arc::clone(&mgr_for_popup_dl);
       let popup_app_dl = app_for_popup_dl.clone();
@@ -7589,7 +7589,7 @@ impl SessionManager {
           NavigationDecision::AllowHttps => {
             if let Some(host) = nav_url.host_str() {
               if let Some(pw) = app_popup_nav.get_webview_window(&popup_label_for_close) {
-                let _ = pw.set_title(&format!("登录认证 · {host}"));
+                let _ = pw.set_title(&format!("Login · {host}"));
               }
             }
             true
@@ -7744,7 +7744,7 @@ impl SessionManager {
     alive_flag: &Arc<AtomicBool>,
     load_gen: &Arc<AtomicU64>,
   ) -> Result<(), String> {
-    let main_win = app.get_window("main").ok_or_else(|| "主窗口不存在".to_string())?;
+    let main_win = app.get_window("main").ok_or_else(|| "Main window does not exist".to_string())?;
     let (init_pos, init_size) = Self::initial_hidden_child_rect(&main_win);
     #[cfg(windows)]
     let retry_until = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -7756,13 +7756,13 @@ impl SessionManager {
           return Ok(());
         }
         let spec = resolve_provider(&key.provider_id)
-          .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+          .ok_or_else(|| "Service configuration not found".to_string())?;
         let account = locked
           .store
           .accounts
           .iter()
           .find(|account| account.provider_id == key.provider_id && account.uuid == key.uuid)
-          .ok_or_else(|| "账号不存在，已阻止加载".to_string())?;
+          .ok_or_else(|| "Account does not exist; loading blocked".to_string())?;
         (
           platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?,
           account.timezone.clone(),
@@ -7811,11 +7811,11 @@ impl SessionManager {
         #[cfg(windows)]
         Err(err) if platform::windows_webview_options_in_use(&err) => {
           if tokio::time::Instant::now() >= retry_until {
-            return Err("该账号的旧 WebView2 会话尚未退出，请稍后重新打开账号".to_string());
+            return Err("This account's old WebView2 session has not exited yet; please reopen the account later".to_string());
           }
           tokio::time::sleep(std::time::Duration::from_millis(150)).await;
         }
-        Err(err) => return Err(format!("创建独立账号视图失败: {err}")),
+        Err(err) => return Err(format!("Failed to create the isolated account view: {err}")),
       }
     }
   }
@@ -7838,16 +7838,16 @@ impl SessionManager {
         return Ok(());
       }
       let spec = resolve_provider(&key.provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+        .ok_or_else(|| "Service configuration not found".to_string())?;
       let account = locked
         .store
         .accounts
         .iter()
         .find(|account| account.provider_id == key.provider_id && account.uuid == key.uuid)
-        .ok_or_else(|| "账号不存在，已阻止加载".to_string())?;
+        .ok_or_else(|| "Account does not exist; loading blocked".to_string())?;
       let proxy_url = platform::parse_account_proxy(account.proxy_url.as_deref().unwrap_or_default())?;
       let timezone = account.timezone.clone();
-      let uuid = Uuid::parse_str(&key.uuid).map_err(|err| format!("非法 UUID: {err}"))?;
+      let uuid = Uuid::parse_str(&key.uuid).map_err(|err| format!("Invalid UUID: {err}"))?;
       let profile_dir = locked.app_data_dir.join("profiles").join(&key.uuid);
       (proxy_url, timezone, uuid, profile_dir, spec.info.entry_url)
     };
@@ -7875,7 +7875,7 @@ impl SessionManager {
               &app,
               key,
               view_instance_id,
-              "页面加载失败，请检查该账号的代理地址和连接",
+              "Page failed to load; please check this account's proxy address and connection",
             )
             .await;
         });
@@ -7913,7 +7913,7 @@ impl SessionManager {
                 &app,
                 key,
                 view_instance_id,
-                "页面加载失败，请检查该账号的代理地址和连接",
+                "Page failed to load; please check this account's proxy address and connection",
               )
               .await;
             }
@@ -7925,7 +7925,7 @@ impl SessionManager {
 
     let entry_url = entry_url_str
       .parse()
-      .map_err(|err| format!("服务入口地址错误: {err}"))?;
+      .map_err(|err| format!("Invalid service entry URL: {err}"))?;
     {
       let locked = self.inner.lock().await;
       if !Self::is_view_instance_valid(&locked, key, view_instance_id) {
@@ -7934,7 +7934,7 @@ impl SessionManager {
         return Ok(());
       }
     }
-    webview.navigate(entry_url).map_err(|err| format!("导航到服务入口失败: {err}"))?;
+    webview.navigate(entry_url).map_err(|err| format!("Failed to navigate to the service entry: {err}"))?;
 
     if uses_proxy {
       let mgr = Arc::clone(self);
@@ -7946,7 +7946,7 @@ impl SessionManager {
           &app,
           key,
           view_instance_id,
-          "页面加载超时，请检查该账号的代理地址和连接",
+          "Page load timed out; please check this account's proxy address and connection",
         )
         .await;
       });
@@ -7986,20 +7986,20 @@ impl SessionManager {
     view_instance_id: u64,
     is_cold_start: bool,
   ) -> Result<ManagerSnapshot, String> {
-    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("非法 UUID: {e}"))?;
+    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("Invalid UUID: {e}"))?;
     let profile_dir = app_data_dir.join("profiles").join(&account.uuid);
 
     #[cfg(windows)]
     if is_cold_start && !profile_dir.exists() {
       let mut locked = self.inner.lock().await;
-      locked.notice = Some("上次已提交账号的 Windows WebView2 资料目录缺失，已停留在管理页".to_string());
+      locked.notice = Some("The previously submitted account's Windows WebView2 profile directory is missing; stayed on the management page".to_string());
       return Ok(Self::snapshot_from_locked(&locked));
     }
     #[cfg(not(windows))]
     let _ = is_cold_start;
 
     #[cfg(windows)]
-    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("创建资料目录失败: {e}"))?;
+    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("Failed to create the profile directory: {e}"))?;
 
     let webview_label = format!("account-{view_instance_id}");
     let alive_flag = Arc::new(AtomicBool::new(true));
@@ -8277,7 +8277,7 @@ impl SessionManager {
           locked.store.last_committed = prev_last;
           locked.active_slot = None;
           self.active_view_id.store(0, Ordering::SeqCst);
-          locked.notice = Some(format!("提交账号记录写盘失败，已回退管理页: {err}"));
+          locked.notice = Some(format!("Failed to save the account record; returned to the management page: {err}"));
           Self::apply_desktop_layout_locked(app, &locked);
           (Some(Self::snapshot_from_locked(&locked)), false, None)
         } else {
@@ -8353,7 +8353,7 @@ impl SessionManager {
         return Ok(());
       }
       if locked.store.pending_cleanup.contains(&key) {
-        return Err("账号资料正在清理".to_string());
+        return Err("Account data is being cleaned up".to_string());
       }
       if !allow_evict_for_group
         && locked.store.settings.isolate_same_proxy_keep_alive
@@ -8371,7 +8371,7 @@ impl SessionManager {
       }
       if locked.warm_pool.len() >= MAX_WARM_DESKTOP_VIEWS {
         return if allow_evict_for_group {
-          Err("后台常驻窗口数已达上限，请减少当前群聊或活跃会话后重试".to_string())
+          Err("The number of background resident windows has reached the limit; please reduce the current group chats or active sessions and try again".to_string())
         } else {
           Ok(())
         };
@@ -8379,11 +8379,11 @@ impl SessionManager {
       locked.app_data_dir.clone()
     };
 
-    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("非法 UUID: {e}"))?;
+    let parsed_uuid = Uuid::parse_str(&account.uuid).map_err(|e| format!("Invalid UUID: {e}"))?;
     let profile_dir = app_data_dir.join("profiles").join(&account.uuid);
 
     #[cfg(windows)]
-    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("创建资料目录失败: {e}"))?;
+    std::fs::create_dir_all(&profile_dir).map_err(|e| format!("Failed to create the profile directory: {e}"))?;
 
     let view_instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
     let webview_label = format!("account-{view_instance_id}");
@@ -8575,7 +8575,7 @@ impl SessionManager {
       Ok(c) => c,
       Err(err) => {
         let mut locked = self.inner.lock().await;
-        locked.notice = Some(format!("检测移动端 WebView 独立容器能力失败: {err}"));
+        locked.notice = Some(format!("Failed to detect the mobile WebView isolated-container capability: {err}"));
         return Ok(Self::snapshot_from_locked(&locked));
       }
     };
@@ -8583,16 +8583,16 @@ impl SessionManager {
     if !caps.multi_profile_supported {
       let mut locked = self.inner.lock().await;
       #[cfg(target_os = "ios")]
-      let msg = "当前系统 WKWebView 不支持独立会话隔离（需 iOS 17+）";
+      let msg = "The system WKWebView does not support isolated sessions (iOS 17+ required)";
       #[cfg(not(target_os = "ios"))]
-      let msg = "当前设备系统 WebView 不支持 MULTI_PROFILE 多资料隔离，请先更新 Android System WebView 后重试";
+      let msg = "This device's system WebView does not support MULTI_PROFILE multi-profile isolation; please update Android System WebView and try again";
       locked.notice = Some(msg.to_string());
       return Ok(Self::snapshot_from_locked(&locked));
     }
 
     if is_cold_start && !caps.profile_names.iter().any(|n| n == &account.uuid) {
       let mut locked = self.inner.lock().await;
-      locked.notice = Some("上次已提交账号的系统 Profile 已丢失，已停留在管理页".to_string());
+      locked.notice = Some("The previously submitted account's system profile was lost; stayed on the management page".to_string());
       return Ok(Self::snapshot_from_locked(&locked));
     }
 
@@ -8607,7 +8607,7 @@ impl SessionManager {
         return Ok(Self::snapshot_from_locked(&locked));
       }
       let spec = resolve_provider(&account.provider_id)
-        .ok_or_else(|| "未找到对应的服务配置".to_string())?;
+        .ok_or_else(|| "Service configuration not found".to_string())?;
       locked.active_slot = Some(ActiveSessionSlot {
         account_key: key,
         view_instance_id,
@@ -8641,7 +8641,7 @@ impl SessionManager {
       let mut locked = self.inner.lock().await;
       if self.current_seq.load(Ordering::SeqCst) == expected_seq {
         locked.active_slot = None;
-        locked.notice = Some(format!("打开独立会话页面失败: {err}"));
+        locked.notice = Some(format!("Failed to open the isolated session page: {err}"));
       }
       return Ok(Self::snapshot_from_locked(&locked));
     }
@@ -8906,7 +8906,7 @@ impl SessionManager {
       if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
         locked.store.last_committed = prev_last;
         self.hide_foreground_slot(app, expected_seq, &mut locked).await;
-        locked.notice = Some(format!("提交账号记录写盘失败，已回退管理页: {err}"));
+        locked.notice = Some(format!("Failed to save the account record; returned to the management page: {err}"));
         Some(Self::snapshot_from_locked(&locked))
       } else {
         if let Some(slot) = &mut locked.active_slot {
@@ -8957,7 +8957,7 @@ impl SessionManager {
         locked.pending_external_auth = None;
       }
       locked.notice = Some(
-        "Google OAuth 按政策禁止内嵌 WebView，请使用邮箱、手机号登录，或点击账号设置使用「导入 Cookie」载入系统浏览器登录态"
+        "Google OAuth policy forbids embedded WebViews; please log in with email or phone, or use 'Import cookies' in account settings to load the system browser login state"
           .to_string(),
       );
       Some(Self::snapshot_from_locked(&locked))
@@ -10001,7 +10001,7 @@ impl SessionManager {
           .iter()
           .any(|e| e.account_key() == key)
         {
-          return Err("所选 API/CLI 成员不存在或已被移除".to_string());
+          return Err("The selected API/CLI member does not exist or was removed".to_string());
         }
         members.push(key);
         continue;
@@ -10012,15 +10012,15 @@ impl SessionManager {
         .iter()
         .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
       else {
-        return Err("所选账号不存在或已被移除".to_string());
+        return Err("The selected account does not exist or was removed".to_string());
       };
       if acc.auth_state == AuthState::LoggedOut {
-        return Err(format!("账号「{}」已退出登录，不能加入群聊", acc.alias));
+        return Err(format!("Account '{}' is logged out and cannot join the group chat", acc.alias));
       }
       let already_member = allowed_existing.is_some_and(|ex| ex.contains(&key));
       if !already_member && !Self::is_account_group_eligible(acc, now) {
         return Err(format!(
-          "账号「{}」尚未完成有效登录（或登录态已过期）",
+          "Account '{}' has not completed a valid login (or its login state has expired)",
           acc.alias
         ));
       }
@@ -10028,10 +10028,10 @@ impl SessionManager {
     }
 
     if members.is_empty() {
-      return Err("请至少选择 1 个可用成员".to_string());
+      return Err("Please select at least 1 available member".to_string());
     }
     if members.len() > MAX_GROUP_MEMBERS {
-      return Err(format!("单个群聊最多支持 {} 个成员", MAX_GROUP_MEMBERS));
+      return Err(format!("A single group chat supports at most {} members", MAX_GROUP_MEMBERS));
     }
     Ok(members)
   }
@@ -10040,8 +10040,8 @@ impl SessionManager {
     #[cfg(desktop)]
     if let Some(main_win) = app.get_window("main") {
       let title = match group_name {
-        Some(name) if !name.trim().is_empty() => format!("{APP_TITLE} · 群聊 · {}", name.trim()),
-        _ => format!("{APP_TITLE} · 群聊"),
+        Some(name) if !name.trim().is_empty() => format!("{APP_TITLE} · Group chat · {}", name.trim()),
+        _ => format!("{APP_TITLE} · Group chat"),
       };
       let _ = main_win.set_title(&title);
     }
@@ -10278,7 +10278,7 @@ impl SessionManager {
             .iter()
             .find(|g| &g.id == gid)
             .cloned()
-            .ok_or_else(|| "未找到对应的群聊".to_string())?;
+            .ok_or_else(|| "Group chat not found".to_string())?;
           Some(found)
         }
         None => locked.store.group_chats.first().cloned(),
@@ -10304,10 +10304,10 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let clean_name = name.trim();
     if clean_name.is_empty() {
-      return Err("群聊名称不能为空".to_string());
+      return Err("Group chat name cannot be empty".to_string());
     }
     if clean_name.chars().count() > 32 {
-      return Err("群聊名称不能超过 32 个字".to_string());
+      return Err("Group chat name cannot exceed 32 characters".to_string());
     }
 
     let next_seq = self.current_seq.fetch_add(1, Ordering::SeqCst) + 1;
@@ -10355,10 +10355,10 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let clean_name = name.trim();
     if clean_name.is_empty() {
-      return Err("群聊名称不能为空".to_string());
+      return Err("Group chat name cannot be empty".to_string());
     }
     if clean_name.chars().count() > 32 {
-      return Err("群聊名称不能超过 32 个字".to_string());
+      return Err("Group chat name cannot exceed 32 characters".to_string());
     }
 
     let (snap, active_name) = {
@@ -10368,7 +10368,7 @@ impl SessionManager {
         .group_chats
         .iter()
         .position(|g| g.id == group_id)
-        .ok_or_else(|| "未找到对应的群聊".to_string())?;
+        .ok_or_else(|| "Group chat not found".to_string())?;
       let existing_members = locked.store.group_chats[idx].members.clone();
       let valid_members =
         Self::normalize_group_members(&locked, members, Some(&existing_members))?;
@@ -10432,7 +10432,7 @@ impl SessionManager {
         continue;
       }
       if clean_skills.len() >= 30 {
-        return Err("单个群聊最多支持 30 个共享技能".to_string());
+        return Err("A single group chat supports at most 30 shared skills".to_string());
       }
       let id = if sk.id.trim().is_empty() || seen_ids.contains(sk.id.trim()) {
         Uuid::new_v4().hyphenated().to_string()
@@ -10455,7 +10455,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "未找到对应的群聊".to_string())?;
+      .ok_or_else(|| "Group chat not found".to_string())?;
     let members = locked.store.group_chats[idx].members.clone();
 
     let mut clean_roles: Vec<GroupMemberRole> = Vec::new();
@@ -10508,7 +10508,7 @@ impl SessionManager {
   ) -> Result<ManagerSnapshot, String> {
     let clean_snippet = snippet.trim();
     if clean_snippet.is_empty() {
-      return Err("沉淀内容不能为空".to_string());
+      return Err("Settled content cannot be empty".to_string());
     }
 
     let mut locked = self.inner.lock().await;
@@ -10517,7 +10517,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "未找到对应的群聊".to_string())?;
+      .ok_or_else(|| "Group chat not found".to_string())?;
 
     let prev = locked.store.group_chats[idx].shared_context.clone();
     let combined = if prev.trim().is_empty() {
@@ -10558,7 +10558,7 @@ impl SessionManager {
         .group_chats
         .iter()
         .position(|g| g.id == group_id)
-        .ok_or_else(|| "未找到对应的群聊".to_string())?;
+        .ok_or_else(|| "Group chat not found".to_string())?;
       let removed = locked.store.group_chats.remove(idx);
       if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
         locked.store.group_chats.insert(idx, removed);
@@ -10658,14 +10658,14 @@ impl SessionManager {
   }
 
   pub async fn delete_external_agent(&self, id: String) -> Result<ManagerSnapshot, String> {
-    let norm_id = normalize_uuid(&id).ok_or_else(|| "外部成员 ID 格式非法".to_string())?;
+    let norm_id = normalize_uuid(&id).ok_or_else(|| "Invalid external member ID format".to_string())?;
     let mut locked = self.inner.lock().await;
     let pos = locked
       .store
       .external_agents
       .iter()
       .position(|e| e.id == norm_id)
-      .ok_or_else(|| "未找到对应的外部成员".to_string())?;
+      .ok_or_else(|| "External member not found".to_string())?;
     let removed_key = locked.store.external_agents[pos].account_key();
     let prev_agents = locked.store.external_agents.clone();
     let prev_groups = locked.store.group_chats.clone();
@@ -10704,7 +10704,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "未找到对应的群聊".to_string())?;
+      .ok_or_else(|| "Group chat not found".to_string())?;
     let prev_mode = locked.store.group_chats[idx].workflow_mode;
     let prev_hops = locked.store.group_chats[idx].max_relay_hops;
     locked.store.group_chats[idx].workflow_mode = workflow_mode;
@@ -10724,7 +10724,7 @@ impl SessionManager {
     group_id: String,
     member: AccountKey,
   ) -> Result<ManagerSnapshot, String> {
-    let norm_uuid = normalize_uuid(&member.uuid).ok_or_else(|| "成员标识格式非法".to_string())?;
+    let norm_uuid = normalize_uuid(&member.uuid).ok_or_else(|| "Invalid member identifier format".to_string())?;
     let target_key = AccountKey {
       provider_id: member.provider_id,
       uuid: norm_uuid,
@@ -10735,7 +10735,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "未找到对应的群聊".to_string())?;
+      .ok_or_else(|| "Group chat not found".to_string())?;
     let prev_bindings = locked.store.group_chats[idx].thread_bindings.clone();
     locked.store.group_chats[idx]
       .thread_bindings
@@ -10788,7 +10788,7 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "未找到对应的群聊".to_string())?;
+      .ok_or_else(|| "Group chat not found".to_string())?;
     let prev = std::mem::take(&mut locked.store.group_chats[idx].messages);
     if let Err(err) = save_store_atomic(&locked.store_path, &locked.store) {
       locked.store.group_chats[idx].messages = prev;
@@ -10812,14 +10812,14 @@ impl SessionManager {
       .group_chats
       .iter()
       .position(|g| g.id == group_id)
-      .ok_or_else(|| "未找到对应的群聊".to_string())?;
+      .ok_or_else(|| "Group chat not found".to_string())?;
     if locked.store.group_chats[idx].messages.iter().any(|m| {
       matches!(
         m.status,
         GroupReplyStatus::Queued | GroupReplyStatus::Sending | GroupReplyStatus::Streaming
       )
     }) {
-      return Err("有成员正在回复，请等待完成后再开启新话题".to_string());
+      return Err("A member is still replying; please wait for it to finish before starting a new topic".to_string());
     }
     let prev_msgs = std::mem::take(&mut locked.store.group_chats[idx].messages);
     let prev_bindings = std::mem::take(&mut locked.store.group_chats[idx].thread_bindings);
@@ -10883,7 +10883,7 @@ impl SessionManager {
       return "OpenAI API".to_string();
     }
     if channel_pid.is_cli() {
-      return "本地 CLI".to_string();
+      return "Local CLI".to_string();
     }
     resolve_provider(channel_pid)
       .map(|s| s.info.short_name)
@@ -10908,7 +10908,7 @@ impl SessionManager {
 
     if channel_members.is_empty() {
       return Err(format!(
-        "渠道「{channel_label}」下暂无可用且未登录失效的成员"
+        "No available, logged-in members under channel '{channel_label}'"
       ));
     }
 
@@ -11002,7 +11002,7 @@ impl SessionManager {
 
     if usable.is_empty() {
       return Err(format!(
-        "渠道「{channel_label}」下所有账号额度已耗尽或待授权，请切换其他渠道或处理授权"
+        "All accounts under channel '{channel_label}' are out of quota or pending authorization; please switch to another channel or resolve the authorization"
       ));
     }
 
@@ -11090,7 +11090,7 @@ impl SessionManager {
     };
 
     if has_inline_mentions && explicit_targets.is_empty() {
-      return Err("指定的 @成员当前未登录或不可用，请重新选择".to_string());
+      return Err("The specified @member is not logged in or is unavailable; please choose another".to_string());
     }
 
     let mut parsed_channels: Vec<ProviderId> = Vec::new();
@@ -11130,7 +11130,7 @@ impl SessionManager {
 
     if explicit_targets.is_empty() && auto_targets.is_empty() {
       if !requested_keys.is_empty() {
-        return Err("指定的 @成员当前未登录或不可用，请重新选择".to_string());
+        return Err("The specified @member is not logged in or is unavailable; please choose another".to_string());
       }
       return Ok(
         eligible_members
@@ -11159,34 +11159,34 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, content, target_members, auto_channels);
-      Err("群聊功能暂仅支持桌面端".to_string())
+      Err("Group chat is only supported on desktop for now".to_string())
     }
 
     #[cfg(desktop)]
     {
       let trimmed = content.trim().to_string();
       if trimmed.is_empty() {
-        return Err("发送内容不能为空".to_string());
+        return Err("Message content cannot be empty".to_string());
       }
       if trimmed.chars().count() > 4000 {
-        return Err("单条群聊消息不能超过 4000 字".to_string());
+        return Err("A single group chat message cannot exceed 4000 characters".to_string());
       }
 
       let (snap, user_msg_id, workflow_mode, dispatch_jobs) = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("存在 UUID 归属冲突，请先处理冲突后再发消息".to_string());
+          return Err("A UUID ownership conflict exists; please resolve the conflict before sending a message".to_string());
         }
         let g_idx = locked
           .store
           .group_chats
           .iter()
           .position(|g| g.id == group_id)
-          .ok_or_else(|| "未找到对应的群聊".to_string())?;
+          .ok_or_else(|| "Group chat not found".to_string())?;
 
         let eligible_members = Self::collect_group_eligible_members_locked(&locked, g_idx);
         if eligible_members.is_empty() {
-          return Err("没有可接收消息的可用成员（请检查成员登录或配置状态）".to_string());
+          return Err("No available members can receive the message (please check member login or configuration status)".to_string());
         }
 
         let ts = now_ms();
@@ -11208,7 +11208,7 @@ impl SessionManager {
           id: user_id.clone(),
           role: "user".to_string(),
           sender: None,
-          sender_name: "我".to_string(),
+          sender_name: "Me".to_string(),
           content: trimmed.clone(),
           created_at_ms: ts,
           status: GroupReplyStatus::Done,
@@ -11497,7 +11497,7 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, msg_id);
-      Err("群聊功能暂仅支持桌面端".to_string())
+      Err("Group chat is only supported on desktop for now".to_string())
     }
 
     #[cfg(desktop)]
@@ -11505,31 +11505,31 @@ impl SessionManager {
       let (snap, member_key, user_msg_id, raw_content, stage_label, hop_depth, auto_ch) = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("存在 UUID 归属冲突，请先处理冲突后再重试".to_string());
+          return Err("A UUID ownership conflict exists; please resolve the conflict before trying again".to_string());
         }
         let g_idx = locked
           .store
           .group_chats
           .iter()
           .position(|g| g.id == group_id)
-          .ok_or_else(|| "未找到对应的群聊".to_string())?;
+          .ok_or_else(|| "Group chat not found".to_string())?;
         let msg_idx = locked.store.group_chats[g_idx]
           .messages
           .iter()
           .position(|m| m.id == msg_id && m.role == "assistant")
-          .ok_or_else(|| "未找到可重试的回复消息".to_string())?;
+          .ok_or_else(|| "No retryable reply message found".to_string())?;
 
         let target_msg = &locked.store.group_chats[g_idx].messages[msg_idx];
         if !matches!(
           target_msg.status,
           GroupReplyStatus::Error | GroupReplyStatus::NeedsAuth
         ) {
-          return Err("仅支持对失败或待授权的消息点击重试".to_string());
+          return Err("Retry is only supported for failed or authorization-pending messages".to_string());
         }
         let member_key = target_msg
           .sender
           .clone()
-          .ok_or_else(|| "找不到该消息对应的成员".to_string())?;
+          .ok_or_else(|| "Cannot find the member for this message".to_string())?;
         let stage_label = target_msg.stage_label.clone();
         let hop_depth = target_msg.hop_depth;
         let auto_ch = target_msg
@@ -11555,7 +11555,7 @@ impl SessionManager {
             })
         };
         if !member_available {
-          return Err("该成员当前未登录或配置不可用，请先检查成员状态".to_string());
+          return Err("This member is not logged in or its configuration is unavailable; please check the member status first".to_string());
         }
 
         let (user_msg_id, raw_content) = locked.store.group_chats[g_idx].messages[..msg_idx]
@@ -11563,7 +11563,7 @@ impl SessionManager {
           .rev()
           .find(|m| m.role == "user" && !m.content.trim().is_empty())
           .map(|m| (m.id.clone(), m.content.clone()))
-          .ok_or_else(|| "找不到对应的原始提问消息，请重新发送".to_string())?;
+          .ok_or_else(|| "Cannot find the original question message; please send it again".to_string())?;
 
         let msg_mut = &mut locked.store.group_chats[g_idx].messages[msg_idx];
         let prev_status = msg_mut.status;
@@ -11626,7 +11626,7 @@ impl SessionManager {
     #[cfg(not(desktop))]
     {
       let _ = (app, group_id, msg_id);
-      Err("群聊功能暂仅支持桌面端".to_string())
+      Err("Group chat is only supported on desktop for now".to_string())
     }
 
     #[cfg(desktop)]
@@ -11634,33 +11634,33 @@ impl SessionManager {
       let (member_key, raw_user_content, app_data_dir) = {
         let locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
-          return Err("存在 UUID 归属冲突，请先处理冲突后再同步".to_string());
+          return Err("A UUID ownership conflict exists; please resolve the conflict before syncing".to_string());
         }
         let g_idx = locked
           .store
           .group_chats
           .iter()
           .position(|g| g.id == group_id)
-          .ok_or_else(|| "未找到对应的群聊".to_string())?;
+          .ok_or_else(|| "Group chat not found".to_string())?;
         let msg_idx = locked.store.group_chats[g_idx]
           .messages
           .iter()
           .position(|m| m.id == msg_id && m.role == "assistant")
-          .ok_or_else(|| "未找到可同步的回复消息".to_string())?;
+          .ok_or_else(|| "No reply message available to sync".to_string())?;
 
         let target_msg = &locked.store.group_chats[g_idx].messages[msg_idx];
         if matches!(
           target_msg.status,
           GroupReplyStatus::Queued | GroupReplyStatus::Sending | GroupReplyStatus::Streaming
         ) {
-          return Err("该消息仍在生成中，请稍候".to_string());
+          return Err("This message is still being generated; please wait".to_string());
         }
         let member_key = target_msg
           .sender
           .clone()
-          .ok_or_else(|| "找不到该消息对应的成员".to_string())?;
+          .ok_or_else(|| "Cannot find the member for this message".to_string())?;
         if member_key.provider_id.is_external() {
-          return Err("API/CLI 成员不支持从页面同步，请使用重试".to_string());
+          return Err("API/CLI members do not support syncing from the page; please use retry".to_string());
         }
         let member_available = locked
           .store
@@ -11672,7 +11672,7 @@ impl SessionManager {
               && resolve_provider(&acc.provider_id).is_some_and(|s| s.info.enabled)
           });
         if !member_available {
-          return Err("该成员当前未登录或配置不可用，请先检查成员状态".to_string());
+          return Err("This member is not logged in or its configuration is unavailable; please check the member status first".to_string());
         }
         let raw_user_content = locked.store.group_chats[g_idx].messages[..msg_idx]
           .iter()
@@ -11700,7 +11700,7 @@ impl SessionManager {
       let sync_js = build_group_sync_latest_js(&adapter, &raw_user_content);
       let res = Self::eval_json_callback(&wv, &sync_js)
         .await
-        .ok_or_else(|| "读取该账号页面内容超时，请前往原生页面确认后重试".to_string())?;
+        .ok_or_else(|| "Timed out reading this account's page content; please check the native page and try again".to_string())?;
       let raw_text = res
         .get("text")
         .and_then(|v| v.as_str())
@@ -11718,7 +11718,7 @@ impl SessionManager {
           .get("error")
           .and_then(|v| v.as_str())
           .filter(|s| !s.trim().is_empty())
-          .unwrap_or("暂未从该账号原生页面读取到有效回复，请前往页面确认后再同步");
+          .unwrap_or("No valid reply has been read from this account's native page yet; please check the page and then sync");
         return Err(err_hint.to_string());
       }
 
@@ -11729,12 +11729,12 @@ impl SessionManager {
           .group_chats
           .iter_mut()
           .find(|g| g.id == group_id)
-          .ok_or_else(|| "未找到对应的群聊".to_string())?;
+          .ok_or_else(|| "Group chat not found".to_string())?;
         let m = g
           .messages
           .iter_mut()
           .find(|m| m.id == msg_id && m.role == "assistant")
-          .ok_or_else(|| "未找到可同步的回复消息".to_string())?;
+          .ok_or_else(|| "No reply message available to sync".to_string())?;
         let prev_status = m.status;
         let prev_content = std::mem::replace(&mut m.content, final_text);
         let prev_error = m.error.take();
@@ -11857,10 +11857,10 @@ impl SessionManager {
           .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
           .cloned()
         else {
-          return Err("账号不存在或已被移除".to_string());
+          return Err("Account does not exist or was removed".to_string());
         };
         if acc.auth_state == AuthState::LoggedOut {
-          return Err("该账号当前处于未登录状态，请先前往登录".to_string());
+          return Err("This account is currently logged out; please log in first".to_string());
         }
         Some(acc)
       }
@@ -11881,10 +11881,10 @@ impl SessionManager {
           .iter()
           .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
         else {
-          return Err("账号已被移除".to_string());
+          return Err("Account was removed".to_string());
         };
         if acc.auth_state == AuthState::LoggedOut {
-          return Err("该账号未登录或会话已失效，请前往原生页面重新登录".to_string());
+          return Err("This account is not logged in or its session has expired; please log in again on the native page".to_string());
         }
         if let Some(entry) = locked.warm_pool.get_mut(key) {
           if entry.paint_ready {
@@ -11900,7 +11900,7 @@ impl SessionManager {
       tokio::time::sleep(std::time::Duration::from_millis(250)).await;
     }
 
-    Err("成员页面加载超时，请切换至该账号页确认状态".to_string())
+    Err("Member page load timed out; please switch to that account's page to check its status".to_string())
   }
 
   #[cfg(desktop)]
@@ -12102,7 +12102,7 @@ impl SessionManager {
         .iter()
         .find(|e| e.account_key() == *key)
         .cloned()
-        .ok_or_else(|| "API/CLI 成员不存在或已被移除".to_string())?;
+        .ok_or_else(|| "API/CLI member does not exist or was removed".to_string())?;
       return Ok(match ext.kind {
         ExternalAgentKind::OpenaiApi => ResolvedMemberTransport::OpenAiApi { agent: ext },
         ExternalAgentKind::LocalCli => ResolvedMemberTransport::LocalCli { agent: ext },
@@ -12391,7 +12391,7 @@ impl SessionManager {
       let mut skill_lines = Vec::new();
       let mut total_chars = 0usize;
       for sk in &enabled_skills {
-        let line = format!("- 《{}》：{}", sk.name.trim(), sk.content.trim());
+        let line = format!("- '{}': {}", sk.name.trim(), sk.content.trim());
         let count = line.chars().count();
         if total_chars + count > max_chars && !skill_lines.is_empty() {
           break;
@@ -12410,7 +12410,7 @@ impl SessionManager {
       let mut sys_sections: Vec<String> = Vec::new();
       if needs_full_sync {
         if let Some(role) = my_role {
-          sys_sections.push(format!("请侧重从「{role}」视角回答。"));
+          sys_sections.push(format!("Please focus on answering from the '{role}' perspective."));
         }
         if has_shared_ctx {
           let ctx_snip = if is_hark {
@@ -12418,12 +12418,12 @@ impl SessionManager {
           } else {
             Self::sanitize_shared_context_for_prompt(&group.shared_context)
           };
-          sys_sections.push(format!("参考背景：\n{ctx_snip}"));
+          sys_sections.push(format!("Background:\n{ctx_snip}"));
         }
         if !enabled_skills.is_empty() {
           let skill_lines = format_skill_lines(4000);
           if !skill_lines.is_empty() {
-            sys_sections.push(format!("回答要求：\n{}", skill_lines.join("\n")));
+            sys_sections.push(format!("Response requirements:\n{}", skill_lines.join("\n")));
           }
         }
       }
@@ -12438,7 +12438,7 @@ impl SessionManager {
       }
 
       let system_section = sys_sections.join("\n\n");
-      let user_section = format!("问题：\n{clean_question}");
+      let user_section = format!("Question:\n{clean_question}");
       let full_prompt = format!("{system_section}\n\n{user_section}");
       return Some((system_section, user_section, full_prompt, fingerprint));
     }
@@ -12464,7 +12464,7 @@ impl SessionManager {
           if snip.is_empty() {
             None
           } else {
-            Some(format!("- 提问: {snip}"))
+            Some(format!("- Question: {snip}"))
           }
         } else {
           let snip = Self::sanitize_history_assistant_text(&m.content)?;
@@ -12474,9 +12474,9 @@ impl SessionManager {
             .and_then(|sk| Self::resolve_member_alias_locked(&locked, sk))
             .unwrap_or_else(|| m.sender_name.clone());
           let label = if is_hark || raw_speaker.contains('@') {
-            "已知参考".to_string()
+            "Known reference".to_string()
           } else {
-            format!("参考（{raw_speaker}）")
+            format!("Reference ({raw_speaker})")
           };
           Some(format!("- {label}: {snip}"))
         }
@@ -12494,7 +12494,7 @@ impl SessionManager {
     if needs_full_sync {
       if let Some(role) = my_role {
         sys_sections.push(format!(
-          "[回答视角偏好]\n请重点从「{role}」视角进行分析与解答。"
+          "[Answer perspective]\nPlease focus on analyzing and answering from the '{role}' perspective."
         ));
       }
       if has_shared_ctx {
@@ -12503,16 +12503,16 @@ impl SessionManager {
         } else {
           Self::sanitize_shared_context_for_prompt(&group.shared_context)
         };
-        sys_sections.push(format!("[背景资料]\n{ctx_snip}"));
+        sys_sections.push(format!("[Background]\n{ctx_snip}"));
       }
       if !enabled_skills.is_empty() {
         let skill_lines = format_skill_lines(4000);
         if !skill_lines.is_empty() {
-          sys_sections.push(format!("[输出规范]\n{}", skill_lines.join("\n")));
+          sys_sections.push(format!("[Output guidelines]\n{}", skill_lines.join("\n")));
         }
       }
     } else if has_shared_ctx || !enabled_skills.is_empty() || my_role.is_some() {
-      sys_sections.push("（请继续遵循本会话已提供的背景资料与输出规范）".to_string());
+      sys_sections.push("(Please continue to follow the background and output guidelines already provided in this conversation)".to_string());
     }
 
     if let Some(stage_inst) = stage_clean {
@@ -12521,7 +12521,7 @@ impl SessionManager {
 
     let mut user_sections: Vec<String> = Vec::new();
     if !history_lines.is_empty() {
-      user_sections.push(format!("[上文纪要]\n{}", history_lines.join("\n")));
+      user_sections.push(format!("[Conversation summary]\n{}", history_lines.join("\n")));
     }
 
     if is_a2a_active {
@@ -12534,7 +12534,7 @@ impl SessionManager {
         .join("、");
       if !other_names.is_empty() {
         user_sections.push(format!(
-          "[接力标记说明]\n如需补充复核，可在回答末尾附上 @标记（可选：{other_names}）；无需接力则不要写 @。"
+          "[Relay marker note]\nIf further review is needed, you may append an @mention at the end of your answer (optional: {other_names}); if no relay is needed, do not write @."
         ));
       }
     }
@@ -13113,7 +13113,7 @@ impl SessionManager {
                   msg_id,
                   GroupReplyStatus::Error,
                   Some(String::new()),
-                  Some(Some("无法向该账号页面注入消息脚本".to_string())),
+                  Some(Some("Could not inject the messaging script into this account's page".to_string())),
                   true,
                 )
                 .await;
@@ -13138,7 +13138,7 @@ impl SessionManager {
         let err_msg = send_res
           .get("error")
           .and_then(|v| v.as_str())
-          .unwrap_or("向该账号发送消息失败")
+          .unwrap_or("Failed to send a message to this account")
           .to_string();
         let final_status = if status_str == "logged_out" || status_str == "needs_auth" {
           self
@@ -13222,7 +13222,7 @@ impl SessionManager {
                 } else {
                   last_pushed_text
                 }),
-                Some(Some("页面视图已关闭或刷新，连接中断".to_string())),
+                Some(Some("The page view was closed or refreshed; the connection was interrupted".to_string())),
                 true,
               )
               .await;
@@ -13262,7 +13262,7 @@ impl SessionManager {
                 msg_id,
                 GroupReplyStatus::Error,
                 Some(String::new()),
-                Some(Some("发送后页面仍在发送中未发出，请切换至该账号页面检查网络后重试".to_string())),
+                Some(Some("The page is still sending after submission; please switch to the account page, check the network, and try again".to_string())),
                 true,
               )
               .await;
@@ -13318,7 +13318,7 @@ impl SessionManager {
                 GroupReplyStatus::NeedsAuth,
                 Some(final_text),
                 Some(Some(
-                  err_opt.unwrap_or_else(|| "检测到授权确认弹窗，请前往该账号页面点击允许".to_string()),
+                  err_opt.unwrap_or_else(|| "Detected an authorization confirmation dialog; please go to the account page and click Allow".to_string()),
                 )),
                 true,
               )
@@ -13340,7 +13340,7 @@ impl SessionManager {
                 msg_id,
                 GroupReplyStatus::Error,
                 Some(final_text),
-                Some(Some(err_opt.unwrap_or_else(|| "生成回复失败".to_string()))),
+                Some(Some(err_opt.unwrap_or_else(|| "Failed to generate a reply".to_string()))),
                 true,
               )
               .await;
@@ -13448,7 +13448,7 @@ impl SessionManager {
         msg_id,
         GroupReplyStatus::Error,
         Some(String::new()),
-        Some(Some("等待回复超时，请切换至该账号页面查看详情".to_string())),
+        Some(Some("Timed out waiting for a reply; please switch to the account page for details".to_string())),
         true,
       )
       .await;
@@ -13491,9 +13491,9 @@ impl SessionManager {
       let is_external = member_key.provider_id.is_external();
       let (stage_inst, fallback_stage_inst, attachment) = if *idx == 0 {
         let s = if is_hark {
-          "请针对「当前问题」给出清晰完整的初始方案与关键依据，请直接在回复正文完整输出内容，不要省略。".to_string()
+          "Please provide a clear and complete initial plan with key rationale for the 'current question'; output the full content directly in your reply without omitting anything.".to_string()
         } else {
-          "请针对「当前问题」给出清晰完整的初始方案与关键依据。".to_string()
+          "Please provide a clear and complete initial plan with key rationale for the 'current question'.".to_string()
         };
         (s, None, None)
       } else {
@@ -13502,11 +13502,11 @@ impl SessionManager {
           .enumerate()
           .map(|(i, (speaker, text))| {
             let clean_label = if is_hark {
-              format!("草稿要点{}", i + 1)
+              format!("Draft key points {}", i + 1)
             } else if speaker.contains('@') {
-              format!("阶段{}初稿", i + 1)
+              format!("Stage {} draft", i + 1)
             } else {
-              format!("前稿（{speaker}）")
+              format!("Previous draft ({speaker})")
             };
             format!("### {clean_label}\n{}", text.trim())
           })
@@ -13517,17 +13517,17 @@ impl SessionManager {
           if is_hark {
             if stage_label.as_deref() == Some("综合定稿") {
               format!(
-                "请结合以下待完善方案与修改建议，为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略：\n{body}"
+                "Based on the draft plan and suggested improvements below, please compile a final, directly actionable conclusion for me; output the full content directly in your reply without omitting anything:\n{body}"
               )
             } else {
               format!(
-                "以下是一份待完善的方案要点，请直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略：\n{body}"
+                "Below is a draft plan outline; please point out its flaws, edge risks, and omissions directly, and give concrete suggestions for improvement; output the full content directly in your reply without omitting anything:\n{body}"
               )
             }
           } else if stage_label.as_deref() == Some("综合定稿") {
-            format!("请结合以下初稿与审阅意见，整合输出最终可直接落地的完整结论：\n{body}")
+            format!("Based on the drafts and review comments below, please consolidate a final, directly actionable conclusion:\n{body}")
           } else {
-            format!("请检查以下初稿中的漏洞、边界风险与遗漏，并给出具体修正建议：\n{body}")
+            format!("Please check the drafts below for flaws, edge risks, and omissions, and give concrete suggestions for fixes:\n{body}")
           }
         };
 
@@ -13539,20 +13539,20 @@ impl SessionManager {
           let attachment_note = if is_hark {
             if stage_label.as_deref() == Some("综合定稿") {
               format!(
-                "请完整阅读我附带的 `{filename}` 文档（内含前期方案与修改建议），为我整理输出最终可直接落地的完整结论，请直接在回复正文完整输出内容，不要省略。"
+                "Please read the attached `{filename}` document in full (it contains the earlier plan and suggested improvements) and compile a final, directly actionable conclusion for me; output the full content directly in your reply without omitting anything."
               )
             } else {
               format!(
-                "请完整阅读我附带的 `{filename}` 文档（内含待完善的方案要点），直接为我指出其中的漏洞、边界风险与遗漏并给出具体修改建议，请直接在回复正文完整输出内容，不要省略。"
+                "Please read the attached `{filename}` document in full (it contains the draft plan outline) and point out its flaws, edge risks, and omissions directly, and give concrete suggestions for improvement; output the full content directly in your reply without omitting anything."
               )
             }
           } else if stage_label.as_deref() == Some("综合定稿") {
             format!(
-              "请完整阅读附件 `{filename}` 中的初稿与审阅意见，整合输出最终可直接落地的完整结论。"
+              "Please read the drafts and review comments in the attached `{filename}` in full and consolidate a final, directly actionable conclusion."
             )
           } else {
             format!(
-              "请完整阅读附件 `{filename}` 中的前期方案内容，检查其中的漏洞、边界风险与遗漏，并给出具体修正建议。"
+              "Please read the earlier plan in the attached `{filename}` in full, check it for flaws, edge risks, and omissions, and give concrete suggestions for fixes."
             )
           };
           let truncated_body: String = full_prev_summary
@@ -13560,7 +13560,7 @@ impl SessionManager {
             .take(REVIEW_FALLBACK_CHAR_LIMIT)
             .collect();
           let fallback_body = if char_count > REVIEW_FALLBACK_CHAR_LIMIT {
-            format!("{truncated_body}\n...(后续超长内容已略)")
+            format!("{truncated_body}\n...(remaining overlong content omitted)")
           } else {
             truncated_body
           };
@@ -13608,7 +13608,7 @@ impl SessionManager {
               rem_msg_id,
               GroupReplyStatus::Error,
               None,
-              Some(Some("前序评审阶段未完成，已中止后续流程".to_string())),
+              Some(Some("The previous review stage did not complete; subsequent steps were aborted".to_string())),
               true,
             )
             .await;
@@ -13743,7 +13743,7 @@ impl SessionManager {
       let ts = now_ms();
       let snippet: String = reply_text.trim().chars().take(600).collect();
       let relay_prompt = format!(
-        "请接力回应上一跳「{speaker_alias}」的协作结果：\n{snippet}"
+        "Please relay-respond to the previous hop's collaboration result from '{speaker_alias}':\n{snippet}"
       );
       let mut spawned = Vec::with_capacity(next_targets.len());
       for (offset, target_key) in next_targets.into_iter().enumerate() {
@@ -14003,15 +14003,15 @@ mod tests {
     let members = vec![
       (k1.clone(), "m1".to_string()),
       (k2.clone(), "m10".to_string()),
-      (k3.clone(), "小脑袋".to_string()),
+      (k3.clone(), "LittleBrain".to_string()),
     ];
 
     assert_eq!(
-      SessionManager::parse_at_mentions("test @m10 请和 @小脑袋帮我看看 @m1 @m10", &members),
+      SessionManager::parse_at_mentions("test @m10 please ask @LittleBrain to take a look @m1 @m10", &members),
       (false, vec![k2.clone(), k3.clone(), k1.clone()])
     );
     assert_eq!(
-      SessionManager::parse_at_mentions("email test@m1.com 不应触发", &members),
+      SessionManager::parse_at_mentions("email test@m1.com should not trigger", &members),
       (false, vec![])
     );
     assert_eq!(
@@ -14019,7 +14019,7 @@ mod tests {
       (true, vec![])
     );
     assert_eq!(
-      SessionManager::parse_at_mentions("@all 总结", &members),
+      SessionManager::parse_at_mentions("@all summarize", &members),
       (true, vec![])
     );
   }
@@ -14035,9 +14035,9 @@ mod tests {
     let u2 = "00000000-0000-4000-8000-000000000202";
     let u_removed = "00000000-0000-4000-8000-000000000203";
 
-    let mut a1 = make_test_account(ProviderId::muse(), u1, "架构师-小明");
+    let mut a1 = make_test_account(ProviderId::muse(), u1, "Architect-XiaoMing");
     a1.auth_state = AuthState::Authenticated;
-    let mut a2 = make_test_account(ProviderId::hark(), u2, "代码审查-小红");
+    let mut a2 = make_test_account(ProviderId::hark(), u2, "CodeReview-XiaoHong");
     a2.auth_state = AuthState::Authenticated;
 
     let k1 = AccountKey {
@@ -14056,29 +14056,29 @@ mod tests {
     let group_id = "grp-prompt-1".to_string();
     let group = GroupChatRecord {
       id: group_id.clone(),
-      name: "架构评审群".to_string(),
+      name: "Architecture review group".to_string(),
       members: vec![k1.clone(), k2.clone()],
       created_at_ms: 100,
-      shared_context: "核心约束：低内存，禁止写注释".to_string(),
+      shared_context: "Core constraints: low memory, do not write comments".to_string(),
       shared_skills: vec![
         GroupSharedSkill {
           id: "sk1".to_string(),
-          name: "简洁输出".to_string(),
+          name: "Concise output".to_string(),
           description: String::new(),
-          content: "只输出结论与风险".to_string(),
+          content: "Only output conclusions and risks".to_string(),
           enabled: true,
         },
         GroupSharedSkill {
           id: "sk2".to_string(),
-          name: "已禁用".to_string(),
+          name: "Disabled".to_string(),
           description: String::new(),
-          content: "不应注入此条技能".to_string(),
+          content: "This skill should not be injected".to_string(),
           enabled: false,
         },
       ],
       member_roles: vec![GroupMemberRole {
         member: k2.clone(),
-        role: "审查并发与边界条件".to_string(),
+        role: "Review concurrency and edge cases".to_string(),
       }],
       workflow_mode: GroupWorkflowMode::Parallel,
       max_relay_hops: 2,
@@ -14088,8 +14088,8 @@ mod tests {
           id: "msg-old-removed".to_string(),
           role: "assistant".to_string(),
           sender: Some(k_removed),
-          sender_name: "离职成员-旧名".to_string(),
-          content: "历史保留正文内容".to_string(),
+          sender_name: "FormerMember-OldName".to_string(),
+          content: "History preserved body content".to_string(),
           created_at_ms: 90,
           status: GroupReplyStatus::Done,
           targets: Vec::new(),
@@ -14102,8 +14102,8 @@ mod tests {
           id: "msg-u-1".to_string(),
           role: "user".to_string(),
           sender: None,
-          sender_name: "我".to_string(),
-          content: "@架构师-小明 @代码审查-小红 请评审".to_string(),
+          sender_name: "Me".to_string(),
+          content: "@Architect-XiaoMing @CodeReview-XiaoHong please review".to_string(),
           created_at_ms: 100,
           status: GroupReplyStatus::Done,
           targets: vec![k1.clone(), k2.clone()],
@@ -14116,8 +14116,8 @@ mod tests {
           id: "msg-a-1".to_string(),
           role: "assistant".to_string(),
           sender: Some(k1.clone()),
-          sender_name: "架构师-小明".to_string(),
-          content: "建议保持上限 2 并发以控制内存".to_string(),
+          sender_name: "Architect-XiaoMing".to_string(),
+          content: "Recommend keeping the concurrency limit at 2 to control memory".to_string(),
           created_at_ms: 101,
           status: GroupReplyStatus::Done,
           targets: Vec::new(),
@@ -14130,7 +14130,7 @@ mod tests {
           id: "msg-a-2".to_string(),
           role: "assistant".to_string(),
           sender: Some(k2.clone()),
-          sender_name: "代码审查-小红".to_string(),
+          sender_name: "CodeReview-XiaoHong".to_string(),
           content: String::new(),
           created_at_ms: 102,
           status: GroupReplyStatus::Queued,
@@ -14163,19 +14163,19 @@ mod tests {
         11,
         "msg-a-2",
         "msg-u-1",
-        "@架构师-小明 @代码审查-小红 请评审",
+        "@Architect-XiaoMing @CodeReview-XiaoHong please review",
         None,
         0,
       )
       .await
       .unwrap();
-    assert!(p1.contains("请侧重从「审查并发与边界条件」视角回答。"));
-    assert!(p1.contains("参考背景：\n核心约束：低内存，禁止写注释"));
-    assert!(p1.contains("回答要求：\n- 《简洁输出》：只输出结论与风险"));
-    assert!(!p1.contains("不应注入此条技能"));
-    assert!(!p1.contains("[上文纪要]"));
-    assert!(p1.contains("问题：\n请评审"));
-    assert!(!p1.contains("@架构师-小明"));
+    assert!(p1.contains("Please focus on answering from the 'Review concurrency and edge cases' perspective."));
+    assert!(p1.contains("Background:\nCore constraints: low memory, do not write comments"));
+    assert!(p1.contains("Response requirements:\n- 'Concise output': Only output conclusions and risks"));
+    assert!(!p1.contains("This skill should not be injected"));
+    assert!(!p1.contains("[Conversation summary]"));
+    assert!(p1.contains("Question:\nplease review"));
+    assert!(!p1.contains("@Architect-XiaoMing"));
     assert!(!p1.contains("协同"));
     assert!(!p1.contains("分工"));
 
@@ -14184,10 +14184,10 @@ mod tests {
       (k2.clone(), "ldjx.tc@gmail.com".to_string()),
     ];
     let stripped = SessionManager::strip_routing_mentions(
-      "@ldjx7@foxmail.com @ldjx.tc@gmail.com 帮我分析一下市面上有哪些渠道可以免费试用DeepSeekv",
+      "@ldjx7@foxmail.com @ldjx.tc@gmail.com help me analyze which channels offer free DeepSeek trials",
       &email_members,
     );
-    assert_eq!(stripped, "帮我分析一下市面上有哪些渠道可以免费试用DeepSeekv");
+    assert_eq!(stripped, "help me analyze which channels offer free DeepSeek trials");
     assert_eq!(SessionManager::sanitize_history_assistant_text("仍在发送中\n空闲中"), None);
     assert_eq!(
       SessionManager::sanitize_history_assistant_text("我不和其他账号的助手一起协作分工，但直接找我能查资料"),
@@ -14201,47 +14201,47 @@ mod tests {
         .insert((group_id.clone(), k2.clone()), (11, fp1));
     }
     let (_, _, p2, fp2) = mgr
-      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "继续确认", None, 0)
+      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "Continue to confirm", None, 0)
       .await
       .unwrap();
     assert_eq!(fp1, fp2);
-    assert_eq!(p2, "继续确认");
+    assert_eq!(p2, "Continue to confirm");
 
     let (_, _, p3, _) = mgr
-      .build_turn_prompt_for_member(&group_id, &k2, 22, "msg-a-2", "msg-u-1", "重连后继续", None, 0)
+      .build_turn_prompt_for_member(&group_id, &k2, 22, "msg-a-2", "msg-u-1", "Continue after reconnecting", None, 0)
       .await
       .unwrap();
-    assert!(p3.contains("参考背景：\n核心约束：低内存，禁止写注释"));
+    assert!(p3.contains("Background:\nCore constraints: low memory, do not write comments"));
 
     let new_skill = vec![GroupSharedSkill {
       id: "sk1".to_string(),
-      name: "简洁输出".to_string(),
+      name: "Concise output".to_string(),
       description: String::new(),
-      content: "只输出结论与风险".to_string(),
+      content: "Only output conclusions and risks".to_string(),
       enabled: true,
     }];
     let new_roles = vec![GroupMemberRole {
       member: k2.clone(),
-      role: "审查并发与边界条件".to_string(),
+      role: "Review concurrency and edge cases".to_string(),
     }];
     mgr
       .update_group_knowledge(
         group_id.clone(),
-        "新上下文：已通过压力测试".to_string(),
+        "New context: passed stress testing".to_string(),
         new_skill,
         new_roles,
       )
       .await
       .unwrap();
     let (_, _, p4, _) = mgr
-      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "检查新上下文", None, 0)
+      .build_turn_prompt_for_member(&group_id, &k2, 11, "msg-a-2", "msg-u-1", "Check the new context", None, 0)
       .await
       .unwrap();
-    assert!(p4.contains("参考背景：\n新上下文：已通过压力测试"));
+    assert!(p4.contains("Background:\nNew context: passed stress testing"));
 
     {
       let mut locked = mgr.inner.lock().await;
-      locked.store.accounts[0].alias = "资深架构-大明".to_string();
+      locked.store.accounts[0].alias = "SeniorArchitect-DaMing".to_string();
     }
     let (_, _, p5, _) = mgr
       .build_turn_prompt_for_member(
@@ -14250,17 +14250,17 @@ mod tests {
         11,
         "msg-a-2",
         "msg-u-1",
-        "复核备注同步",
+        "Review notes sync",
         Some("请做交叉评审"),
         0,
       )
       .await
       .unwrap();
     assert!(p5.contains("[阶段要求]\n请做交叉评审"));
-    assert!(p5.contains("[背景资料]\n新上下文：已通过压力测试"));
-    assert!(p5.contains("- 已知参考: 建议保持上限 2 并发以控制内存"));
-    assert!(p5.contains("- 已知参考: 历史保留正文内容"));
-    assert!(!p5.contains("资深架构-大明"));
+    assert!(p5.contains("[Background]\nNew context: passed stress testing"));
+    assert!(p5.contains("- Known reference: Recommend keeping the concurrency limit at 2 to control memory"));
+    assert!(p5.contains("- Known reference: History preserved body content"));
+    assert!(!p5.contains("SeniorArchitect-DaMing"));
 
     let (_, _, p5_muse, _) = mgr
       .build_turn_prompt_for_member(
@@ -14269,14 +14269,14 @@ mod tests {
         11,
         "msg-a-2",
         "msg-u-1",
-        "复核备注同步",
+        "Review notes sync",
         Some("请做交叉评审"),
         0,
       )
       .await
       .unwrap();
-    assert!(p5_muse.contains("- 参考（资深架构-大明）: 建议保持上限 2 并发以控制内存"));
-    assert!(p5_muse.contains("- 参考（离职成员-旧名）: 历史保留正文内容"));
+    assert!(p5_muse.contains("- Reference (SeniorArchitect-DaMing): Recommend keeping the concurrency limit at 2 to control memory"));
+    assert!(p5_muse.contains("- Reference (FormerMember-OldName): History preserved body content"));
 
     let _ = std::fs::remove_dir_all(&temp_dir);
   }
@@ -14332,7 +14332,7 @@ mod tests {
       (k3.clone(), "Muse-C".to_string()),
     ];
     let picked = SessionManager::select_a2a_relay_targets(
-      "我先给出初稿，请 @DeepSeek-API 自查无意义，请 @ClaudeCLI 复核，也可问 @Muse-C",
+      "I'll draft first; @DeepSeek-API please self-check for anything meaningless, @ClaudeCLI please review, or ask @Muse-C",
       &api_key,
       &members,
       &[api_key.clone()],
@@ -14341,7 +14341,7 @@ mod tests {
     assert_eq!(picked, vec![cli_key.clone(), k3.clone()]);
 
     let visited_blocked = SessionManager::select_a2a_relay_targets(
-      "再交回 @DeepSeek-API 或 @ClaudeCLI",
+      "Then hand it back to @DeepSeek-API or @ClaudeCLI",
       &k3,
       &members,
       &[api_key.clone(), cli_key.clone(), k3.clone()],
@@ -14356,11 +14356,11 @@ mod tests {
       locked.store.accounts.push(acc);
       locked.store.group_chats.push(GroupChatRecord {
         id: "g-hybrid-1".to_string(),
-        name: "混合群".to_string(),
+        name: "Hybrid group".to_string(),
         members: vec![api_key.clone(), cli_key.clone(), k3.clone()],
         created_at_ms: 1,
         messages: vec![],
-        shared_context: "背景约束：低功耗".to_string(),
+        shared_context: "Background constraint: low power".to_string(),
         shared_skills: vec![],
         member_roles: vec![],
         workflow_mode: GroupWorkflowMode::A2aRelay,
@@ -14374,11 +14374,11 @@ mod tests {
     }
 
     let (sys, usr, full, _) = mgr
-      .build_turn_prompt_for_member("g-hybrid-1", &api_key, 0, "m1", "u1", "开始评审", None, 0)
+      .build_turn_prompt_for_member("g-hybrid-1", &api_key, 0, "m1", "u1", "Start the review", None, 0)
       .await
       .unwrap();
-    assert!(sys.contains("[背景资料]\n背景约束：低功耗"));
-    assert!(usr.contains("[接力标记说明]"));
+    assert!(sys.contains("[Background]\nBackground constraint: low power"));
+    assert!(usr.contains("[Relay marker note]"));
     assert!(full.contains("ClaudeCLI"));
 
     let wf_snap = mgr
@@ -14516,7 +14516,7 @@ mod tests {
     locked.store.accounts = vec![a1, a2, a3];
     locked.store.group_chats.push(GroupChatRecord {
       id: "g-auto-1".to_string(),
-      name: "自动轮换群".to_string(),
+      name: "Auto-rotation group".to_string(),
       members: vec![k1.clone(), k2.clone(), k3.clone()],
       created_at_ms: 1,
       messages: Vec::new(),
@@ -14529,7 +14529,7 @@ mod tests {
     });
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
 
-    // 首次选择剩余额度最高的 Muse-2
+    // First pick the Muse-2 account with the most remaining quota
     let (picked1, _) = SessionManager::select_auto_channel_account_locked(
       &locked,
       "g-auto-1",
@@ -14541,7 +14541,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked1, k2);
 
-    // 粘性复用：即使 Muse-2 用量涨到 70%（仍 <85%），且 Muse-1 更空闲，仍继续粘性复用 Muse-2
+    // Sticky reuse: even if Muse-2 usage rises to 70% (still <85%) and Muse-1 is freer, keep reusing Muse-2
     locked
       .group_channel_last_account
       .insert(("g-auto-1".to_string(), ProviderId::muse()), k2.clone());
@@ -14557,7 +14557,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked_sticky, k2);
 
-    // 阈值切换：Muse-2 用量 >=85% 后自动切换到剩余最多的 Muse-1
+    // Threshold switch: once Muse-2 usage reaches >=85%, automatically switch to the Muse-1 account with the most remaining quota
     locked.store.accounts[1].quota_percent = Some(10); // 90% used
     let (picked_switch, _) = SessionManager::select_auto_channel_account_locked(
       &locked,
@@ -14570,7 +14570,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked_switch, k1);
 
-    // 冷却与故障转移排除：Muse-1 进入冷却后，即使 Muse-2 偏低也优先于冷却中的 Muse-1；且耗尽的 Muse-3 不会被选到
+    // Cooldown and failover exclusion: after Muse-1 enters cooldown, even a low Muse-2 is preferred over the cooling-down Muse-1; and the depleted Muse-3 will not be selected
     locked
       .account_cooldown_until_ms
       .insert(k1.clone(), 50_000);
@@ -14585,7 +14585,7 @@ mod tests {
     .unwrap();
     assert_eq!(picked_cooldown_avoid, k2);
 
-    // 仅剩耗尽账号时返回清晰错误
+    // Return a clear error when only depleted accounts remain
     let err = SessionManager::select_auto_channel_account_locked(
       &locked,
       "g-auto-1",
@@ -14595,7 +14595,7 @@ mod tests {
       5_000,
     )
     .unwrap_err();
-    assert!(err.contains("耗尽") || err.contains("待授权"));
+    assert!(err.contains("out of quota") || err.contains("authorization"));
 
     drop(locked);
     let _ = std::fs::remove_dir_all(&temp_dir);
@@ -14641,7 +14641,7 @@ mod tests {
     locked.store.accounts = vec![am1, am2, ah1, ah2];
     locked.store.group_chats.push(GroupChatRecord {
       id: "g-mutex-1".to_string(),
-      name: "互斥测试群".to_string(),
+      name: "Mutual-exclusion test group".to_string(),
       members: vec![m1.clone(), m2.clone(), h1.clone(), h2.clone()],
       created_at_ms: 1,
       messages: Vec::new(),
@@ -14654,12 +14654,12 @@ mod tests {
     });
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
 
-    // 显式点名 @Muse1 + 同时传 auto_channels=["muse", "hark"]：
-    // Muse 渠道与 @Muse1 互斥被过滤；跨渠道的 Hark 自动按最高剩余额度选中 Hark2
+    // Explicitly mention @Muse1 while also passing auto_channels=["muse", "hark"]:
+    // The Muse channel and @Muse1 are mutually exclusive and filtered out; the cross-channel Hark account is automatically selected as Hark2 with the highest remaining quota
     let routed = SessionManager::resolve_group_dispatch_targets_locked(
       &mut locked,
       "g-mutex-1",
-      "@Muse1 请看下",
+      "@Muse1 please take a look",
       &eligible,
       Some(vec![m2.clone()]),
       Some(vec!["muse".to_string(), "hark".to_string()]),
@@ -14672,11 +14672,11 @@ mod tests {
     assert_eq!(routed[1].0, h2);
     assert_eq!(routed[1].2, Some(ProviderId::hark()));
 
-    // 无正文 @，仅传 target_members=[Muse1] + auto_channels=["muse", "hark"]
+    // No @ in the message body; only pass target_members=[Muse1] + auto_channels=["muse", "hark"]
     let routed_chip = SessionManager::resolve_group_dispatch_targets_locked(
       &mut locked,
       "g-mutex-1",
-      "对比这两种实现",
+      "Compare these two implementations",
       &eligible,
       Some(vec![m1.clone()]),
       Some(vec!["muse".to_string(), "hark".to_string()]),
@@ -14768,7 +14768,7 @@ mod tests {
       pending_cleanup: Vec::new(),
       group_chats: vec![GroupChatRecord {
         id: "g-err-1".to_string(),
-        name: "异常状态测试群".to_string(),
+        name: "Abnormal-state test group".to_string(),
         members: vec![k1.clone(), k2.clone()],
         created_at_ms: 1,
         messages: vec![],
@@ -14821,14 +14821,14 @@ mod tests {
       &mut locked,
       k1.clone(),
       vid,
-      "页面出错，请检查代理或清理重登",
+      "Page error; please check the proxy or clear and log in again",
     )
     .expect("should emit snapshot on page error");
     assert_eq!(snap_err.account_errors.len(), 1);
     assert_eq!(snap_err.account_errors[0].uuid, k1.uuid);
     assert_eq!(
       snap_err.account_errors[0].message,
-      "页面出错，请检查代理或清理重登"
+      "Page error; please check the proxy or clear and log in again"
     );
 
     let eligible = SessionManager::collect_group_eligible_members_locked(&locked, 0);
@@ -14857,7 +14857,7 @@ mod tests {
       &mut locked,
       k1.clone(),
       vid,
-      "登录态异常，请退出或清理重登",
+      "Login state abnormal; please log out or clear and log in again",
     )
     .expect("re-insert page error");
     let snap_logged_out = SessionManager::apply_logged_out_state_locked(&mut locked, &k1, vid)
@@ -14877,7 +14877,7 @@ mod tests {
       &mut locked,
       k1.clone(),
       vid,
-      "二次异常",
+      "Second anomaly",
     )
     .expect("insert page error while already logged out");
     let snap_still_logged_out =
