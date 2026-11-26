@@ -9,8 +9,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import android.provider.Settings
+import android.webkit.CookieManager
+import android.webkit.WebView
 import androidx.core.content.FileProvider
 import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -283,6 +286,32 @@ class AccountSessionPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    /**
+     * Returns the CookieManager for an account's isolated WebView profile,
+     * creating the profile first when the account has never been opened.
+     * AndroidX only creates a profile once it is assigned to a WebView
+     * (see AccountWebActivity), so importing cookies into a never-opened
+     * account used to fail because getProfile() returned null.
+     */
+    private fun ensureProfileCookieManager(uuid: String): CookieManager? {
+        val store = ProfileStore.getInstance()
+        store.getProfile(uuid)?.cookieManager?.let { return it }
+        try {
+            val tempWebView = WebView(activity)
+            try {
+                WebViewCompat.setProfile(tempWebView, uuid)
+                if (WebViewCompat.getProfile(tempWebView).name != uuid) {
+                    return null
+                }
+            } finally {
+                tempWebView.destroy()
+            }
+        } catch (_: Throwable) {
+            return null
+        }
+        return store.getProfile(uuid)?.cookieManager
+    }
+
     @Command
     fun importProfileCookies(invoke: Invoke) {
         val args = invoke.parseArgs(ImportProfileCookiesArgs::class.java)
@@ -292,7 +321,7 @@ class AccountSessionPlugin(private val activity: Activity) : Plugin(activity) {
                     invoke.reject("The system WebView does not support MULTI_PROFILE")
                     return@runOnUiThread
                 }
-                val cookieManager = ProfileStore.getInstance().getProfile(args.uuid)?.cookieManager
+                val cookieManager = ensureProfileCookieManager(args.uuid)
                 if (cookieManager == null) {
                     invoke.reject("Unable to access this account's isolated cookie store")
                     return@runOnUiThread
